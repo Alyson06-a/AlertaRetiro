@@ -19,10 +19,209 @@ app, rt = fast_app(pico=False)
 
 
 def site_navigation(active: str):
-    return Nav(
-        A("Dashboard", href="/dashboard", cls="nav-link active" if active == "dashboard" else "nav-link"),
-        A("Estimador", href="/", cls="nav-link active" if active == "estimator" else "nav-link"),
+    links = [
+        ("Inicio", "/#inicio", "home"),
+        ("Cómo funciona", "/#como-funciona", "how"),
+        ("Acerca del proyecto", "/sobre-proyecto", "about"),
+        ("Predictor", "/#predictor", "predictor"),
+        ("Dashboard", "/dashboard", "dashboard"),
+    ]
+    def make_links(extra_class: str):
+        return [
+            A(
+                label,
+                href=href,
+                cls=extra_class + (" active" if active == key else ""),
+                aria_current="page" if active == key else None,
+            )
+            for label, href, key in links
+        ]
+
+    return Header(
+        Div(
+            Div(
+                Div(
+                    Span("Proyecto académico de Inteligencia Artificial"),
+                    Span("Datos abiertos · MINEDU 2023–2024"),
+                    cls="gov-header-inner",
+                ),
+                cls="gov-header-band",
+            ),
+            Div(
+                A(
+                    Span("AR", cls="brand-mark"),
+                    Span(Strong("AlertaRetiro"), Small("Matrícula y trayectoria escolar"), cls="brand-copy"),
+                    href="/#inicio",
+                    cls="site-brand",
+                    aria_label="AlertaRetiro Perú, inicio",
+                ),
+                Button(
+                    Span("☰", aria_hidden="true"),
+                    Span("Menú"),
+                    type="button",
+                    cls="menu-toggle",
+                    aria_label="Abrir menú de navegación",
+                    aria_expanded="false",
+                    aria_controls="mobile-menu",
+                    data_menu_toggle="true",
+                ),
+                Nav(*make_links("nav-link"), cls="nav-links", aria_label="Navegación principal"),
+                Nav(*make_links("mobile-nav-link"), cls="mobile-menu", id="mobile-menu", aria_label="Navegación móvil"),
+                cls="site-nav-inner",
+            ),
+        ),
         cls="site-nav",
+    )
+
+
+def education_illustration():
+    return ft_hx(
+        "svg",
+        ft_hx("path", d="M25 83c27-10 56-8 83 5v48c-27-13-56-15-83-5z", fill="#fff", stroke="#111", stroke_width="3", stroke_linejoin="round"),
+        ft_hx("path", d="M108 88c27-13 56-15 83-5v48c-27-10-56-8-83 5z", fill="#fff", stroke="#111", stroke_width="3", stroke_linejoin="round"),
+        ft_hx("path", d="M108 88v48M39 98c16-4 32-3 47 2M39 111c16-4 32-3 47 2M127 100c16-5 32-6 47-3M127 113c16-5 32-6 47-3", fill="none", stroke="#111", stroke_width="2.5", stroke_linecap="round"),
+        ft_hx("path", d="m77 49 31-13 31 13-31 13z", fill="#111"),
+        ft_hx("path", d="M88 54v13c12 8 28 8 40 0V54M139 50v21", fill="none", stroke="#111", stroke_width="2.5", stroke_linecap="round", stroke_linejoin="round"),
+        ft_hx("path", d="M139 70c-5 5-5 10 0 13 5-3 5-8 0-13z", fill="#c84940"),
+        width="220",
+        height="155",
+        viewBox="0 0 220 155",
+        role="img",
+        aria_label="Ilustración lineal de un libro abierto y un birrete",
+        cls="education-illustration",
+    )
+
+
+def home_hero():
+    slides = [
+        Article(
+            P("Ventana de análisis", cls="hero-slide-kicker"),
+            H2("Dos años, una lectura temporal"),
+            Div(
+                Div(Strong("2023"), Span("Entrenamiento y calibración"), cls="hero-year-step"),
+                Div(Strong("2024"), Span("Prueba temporal"), cls="hero-year-step"),
+                cls="hero-year-line",
+            ),
+            P("Los grupos de 2024 permiten observar cómo se comporta el modelo en un periodo posterior."),
+            cls="hero-slide active",
+            data_hero_slide="0",
+            aria_hidden="false",
+        ),
+        Article(
+            P("Tasas observadas", cls="hero-slide-kicker"),
+            H2("La matrícula da contexto al retiro"),
+            Div(
+                Div(
+                    Div(Span("2023"), Strong("0.81%"), cls="hero-rate-heading"),
+                    Div(Div(cls="hero-rate-bar year-2023"), cls="hero-rate-track"),
+                    cls="hero-rate-row",
+                ),
+                Div(
+                    Div(Span("2024"), Strong("0.61%"), cls="hero-rate-heading"),
+                    Div(Div(cls="hero-rate-bar year-2024"), cls="hero-rate-track"),
+                    cls="hero-rate-row",
+                ),
+                cls="hero-rate-chart",
+            ),
+            P("Tasa ponderada: retiros registrados divididos entre estudiantes contabilizados."),
+            cls="hero-slide",
+            data_hero_slide="1",
+            aria_hidden="true",
+        ),
+        Article(
+            P("Evaluación de modelos", cls="hero-slide-kicker"),
+            H2("Puntajes para priorizar grupos"),
+            Div(
+                Div(
+                    Div(Span("Random Forest"), Strong("21.6%"), cls="model-score-heading"),
+                    Div(Div(cls="model-score-bar forest-score"), cls="hero-rate-track"),
+                ),
+                Div(
+                    Div(Span("XGBoost"), Strong("25.5%"), cls="model-score-heading"),
+                    Div(Div(cls="model-score-bar xgboost-score"), cls="hero-rate-track"),
+                ),
+                P("Average precision en la prueba temporal de 2024.", cls="hero-score-footnote"),
+                cls="hero-model-chart",
+            ),
+            P("En el 10% con mayor puntaje, XGBoost recuperó el 38% de los grupos con retiro."),
+            cls="hero-slide",
+            data_hero_slide="2",
+            aria_hidden="true",
+        ),
+    ]
+    return Section(
+        Div(
+            Div(
+                P("Matriculación y trayectoria estudiantil · MINEDU", cls="hero-kicker"),
+                H1("Explora señales de retiro escolar por grupo educativo"),
+                P(
+                    "Consulta el análisis de 2023–2024, compara modelos y prioriza grupos "
+                    "para una revisión preventiva con información agregada.",
+                    cls="hero-description",
+                ),
+                Div(
+                    A("Probar el predictor", href="#predictor", cls="hero-action primary"),
+                    A("Ver cómo funciona", href="#como-funciona", cls="hero-action secondary"),
+                    cls="hero-actions",
+                ),
+                P("Unidad analizada: grupo educativo. No genera predicciones individuales.", cls="hero-disclaimer"),
+                cls="hero-copy-panel",
+            ),
+            Div(
+                Div(*slides, cls="hero-slides", aria_live="polite"),
+                Button("‹", type="button", cls="hero-control previous", aria_label="Ver dato anterior", data_hero_previous="true"),
+                Button("›", type="button", cls="hero-control next", aria_label="Ver dato siguiente", data_hero_next="true"),
+                Div(
+                    *[
+                        Button(
+                            str(index + 1),
+                            type="button",
+                            cls="hero-dot active" if index == 0 else "hero-dot",
+                            aria_label=f"Mostrar diapositiva {index + 1}",
+                            aria_pressed="true" if index == 0 else "false",
+                            data_hero_dot=str(index),
+                        )
+                        for index in range(len(slides))
+                    ],
+                    cls="hero-dots",
+                    role="group",
+                    aria_label="Seleccionar diapositiva",
+                ),
+                cls="hero-carousel",
+                role="region",
+                aria_roledescription="carrusel",
+                aria_label="Resumen visual de matrícula y retiro",
+            ),
+            cls="home-hero-inner",
+        ),
+        id="inicio",
+        cls="home-hero",
+    )
+
+
+def page_header(title: str, subtitle: str, period=None, actions=None, section_id=None):
+    copy = [H1(title), P(subtitle, cls="hero-copy")]
+    if period is not None:
+        copy.append(period)
+    if actions is not None:
+        copy.append(actions)
+    return Header(
+        Div("Matriculación y trayectoria estudiantil · MINEDU", cls="topline"),
+        Section(
+            Div(*copy, cls="welcome-copy"),
+            education_illustration(),
+            cls="welcome-panel",
+            id=section_id,
+        ),
+        cls="page-header",
+    )
+
+
+def app_layout(active: str, header, content, footer):
+    return Div(
+        site_navigation(active),
+        Div(header, content, footer, cls="app-main"),
+        cls="app-shell",
     )
 
 
@@ -63,7 +262,7 @@ def number_field(name: str, label: str, minimum: int, maximum: int, suffix: str 
 
 def result_card(result: dict):
     return Section(
-        P("RIESGO ESTIMADO: AL MENOS UN RETIRO", cls="result-eyebrow"),
+        P("Riesgo de que exista al menos un retiro en el grupo", cls="result-eyebrow"),
         Strong(f"{result['riesgo_porcentaje']:.1f}%", cls="result-value"),
         P(
             f"Puntaje calibrado para un grupo de {result['total_estudiantes']:,} estudiantes.",
@@ -126,73 +325,308 @@ def get():
         hx_swap="innerHTML",
         cls="predictor-form",
     )
+    project_overview = Section(
+        Article(
+            P("Periodo observado", cls="landing-stat-label"),
+            Strong("2023–2024", cls="landing-stat-value"),
+            P("Registros de Matriculación y Trayectoria Estudiantil del MINEDU.", cls="landing-stat-note"),
+            cls="landing-stat",
+        ),
+        Article(
+            P("Modelos evaluados", cls="landing-stat-label"),
+            Strong("RF + XGBoost", cls="landing-stat-value"),
+            P("Comparados con una evaluación temporal usando 2024 como prueba.", cls="landing-stat-note"),
+            cls="landing-stat",
+        ),
+        Article(
+            P("Unidad de análisis", cls="landing-stat-label"),
+            Strong("Grupo educativo", cls="landing-stat-value"),
+            P("El sistema ordena grupos para revisión; no predice a estudiantes individuales.", cls="landing-stat-note"),
+            cls="landing-stat",
+        ),
+        cls="landing-stats",
+        aria_label="Resumen del proyecto",
+    )
+    workflow = Section(
+        Div(
+            H2("De los registros a una alerta revisable"),
+            P(
+                "El flujo combina datos agregados, modelos supervisados y revisión humana "
+                "para ayudar a priorizar grupos educativos.",
+                cls="section-copy",
+            ),
+            cls="workflow-heading",
+        ),
+        Div(
+            Article(
+                Span("01", cls="workflow-number"),
+                H3("Describe un grupo"),
+                P("Indica nivel, gestión, matrícula y proporciones agregadas del grupo educativo."),
+                cls="workflow-card",
+            ),
+            Article(
+                Span("02", cls="workflow-number"),
+                H3("Consulta el modelo"),
+                P("El modelo calcula un puntaje relativo de riesgo y una tasa referencial de retiro."),
+                cls="workflow-card",
+            ),
+            Article(
+                Span("03", cls="workflow-number"),
+                H3("Prioriza la revisión"),
+                P("Explora el dashboard y usa el puntaje como apoyo para decidir qué grupos revisar."),
+                cls="workflow-card",
+            ),
+            cls="workflow-grid",
+        ),
+        id="como-funciona",
+        cls="workflow-section",
+    )
+    about_preview = Section(
+        Div(
+            H2("Acerca del proyecto"),
+            P(
+                "AlertaRetiro analiza registros agregados de matrícula y trayectoria "
+                "estudiantil para reconocer grupos que conviene revisar con más atención.",
+                cls="section-copy",
+            ),
+            A("Conoce los datos y la metodología", href="/sobre-proyecto", cls="text-link"),
+            cls="about-preview-copy",
+        ),
+        Div(
+            P("El sistema estima en grupos educativos", cls="about-preview-label"),
+            Strong("Una señal para orientar la revisión"),
+            P(
+                "La estimación es una referencia académica; la decisión y el acompañamiento "
+                "corresponden a las personas responsables.",
+            ),
+            cls="about-preview-note",
+        ),
+        cls="about-preview",
+        id="acerca",
+    )
     return Html(
         Head(
             Meta(charset="utf-8"),
             Meta(name="viewport", content="width=device-width, initial-scale=1"),
             Title("AlertaRetiro Perú — Estimador de retiro escolar"),
             Link(rel="stylesheet", href="/static/css/style.css"),
+            Script(src="/static/js/site.js", defer=True),
         ),
         Body(
-            Header(
-                Div("MINEDU · PROYECTO ACADÉMICO", cls="topline"),
-                Div(
-                    H1("AlertaRetiro Perú"),
-                    P(
-                        "Explora la tasa estimada de retiro según las características "
-                        "de un grupo educativo.",
-                        cls="hero-copy",
-                    ),
-                    cls="hero-inner",
-                ),
-                site_navigation("estimator"),
-                cls="hero",
-            ),
-            Main(
-                Section(
-                    Div(
-                        H2("Perfil del grupo educativo"),
-                        P(
-                            "Completa las características del grupo. Los porcentajes "
-                            "se ingresan de 0 a 100.",
-                            cls="section-copy",
-                        ),
-                        status,
-                        form,
-                        cls="form-card",
-                    ),
-                    Div(
+            app_layout(
+                "home",
+                home_hero(),
+                Main(
+                    project_overview,
+                    workflow,
+                    about_preview,
+                    Section(
                         Div(
-                            H2("Resultado"),
+                            H2("Perfil del grupo educativo"),
                             P(
-                                "El puntaje de riesgo prioriza grupos para revisión. La "
-                                "tasa de retiro se muestra como referencia exploratoria.",
+                                "Completa las características del grupo. Los porcentajes "
+                                "se ingresan de 0 a 100.",
                                 cls="section-copy",
                             ),
-                            Div(
-                                P("Completa el perfil y solicita una estimación.", cls="empty-result"),
-                                id="resultado",
-                            ),
-                            cls="result-panel",
+                            status,
+                            form,
+                            cls="form-card",
                         ),
+                        Div(
+                            Div(
+                                H2("Resultado"),
+                                P(
+                                    "El puntaje de riesgo prioriza grupos para revisión. La "
+                                    "tasa de retiro se muestra como referencia exploratoria.",
+                                    cls="section-copy",
+                                ),
+                                Div(
+                                    P("Completa el perfil y solicita una estimación.", cls="empty-result"),
+                                    id="resultado",
+                                ),
+                                cls="result-panel",
+                            ),
+                        ),
+                        cls="content-grid",
+                        id="predictor",
                     ),
-                    cls="content-grid",
-                ),
-                Section(
-                    H2("Sobre esta estimación"),
-                    P(
-                        "El modelo usa datos agregados de Matriculación y Trayectoria "
-                        "Estudiantil del MINEDU. Cada registro representa un grupo "
-                        "educativo, no a un estudiante individual. El puntaje sirve para "
-                        "ordenar grupos por riesgo; no identifica causas del retiro. "
-                        "Las proporciones de entrada se calculan desde los conteos de "
-                        "cada grupo y se evalúa con datos del año 2024.",
+                    Section(
+                        H2("Sobre esta estimación"),
+                        P(
+                            "El modelo usa datos agregados de Matriculación y Trayectoria "
+                            "Estudiantil del MINEDU. Cada registro representa un grupo "
+                            "educativo, no a un estudiante individual. El puntaje sirve para "
+                            "ordenar grupos por riesgo; no identifica causas del retiro. "
+                            "Random Forest y XGBoost se comparan con entrenamiento y "
+                            "calibración en 2023 y una prueba temporal en 2024. La tasa "
+                            "esperada se presenta como referencia exploratoria, porque su "
+                            "baseline de tasa cero obtuvo menor error en la evaluación disponible.",
+                        ),
+                        cls="about-section",
+                        id="metodologia",
                     ),
-                    cls="about-section",
+                    cls="page-content",
                 ),
-                cls="page-content",
+                Footer(
+                    Div(
+                        Div(
+                            Span("AR", cls="footer-mark"),
+                            Div(
+                                Strong("AlertaRetiro Perú"),
+                                P("Una herramienta académica para explorar señales agregadas de retiro escolar."),
+                                cls="footer-brand-copy",
+                            ),
+                            cls="footer-brand",
+                        ),
+                        Div(
+                            Strong("Explora"),
+                            A("Cómo funciona", href="#como-funciona"),
+                            A("Acerca del proyecto", href="/sobre-proyecto"),
+                            A("Dashboard", href="/dashboard"),
+                            cls="footer-links",
+                        ),
+                        Div(
+                            Strong("Datos y alcance"),
+                            P("Matriculación y Trayectoria Estudiantil · MINEDU · 2023–2024"),
+                            P("Resultados a nivel de grupo educativo; requieren revisión humana."),
+                            cls="footer-source",
+                        ),
+                        cls="site-footer-inner",
+                    ),
+                    P("Proyecto académico de Inteligencia Artificial", cls="footer-legal"),
+                ),
             ),
-            Footer("Proyecto de Inteligencia Artificial · Datos MINEDU 2023–2024"),
+        ),
+    )
+
+
+@rt("/sobre-proyecto")
+def about_project():
+    sections = [
+        ("objetivo", "Objetivo"),
+        ("datos", "Datos"),
+        ("modelos", "Modelos"),
+        ("evaluacion", "Evaluación"),
+        ("limites", "Alcance y límites"),
+        ("tecnologias", "Tecnologías"),
+    ]
+    index = Aside(
+        H2("En esta página"),
+        Nav(*[A(label, href=f"#{anchor}") for anchor, label in sections], aria_label="Secciones del proyecto"),
+        cls="info-index",
+    )
+    article = Div(
+        Section(
+            H2("Objetivo"),
+            P(
+                "El proyecto explora cómo los datos históricos de matrícula y trayectoria "
+                "pueden ayudar a ordenar grupos educativos para una revisión preventiva. "
+                "La herramienta entrega una señal de apoyo y no reemplaza el análisis de "
+                "las instituciones ni el acompañamiento a sus estudiantes."
+            ),
+            id="objetivo",
+            cls="info-section",
+        ),
+        Section(
+            H2("Datos utilizados"),
+            P(
+                "Se integraron los conjuntos de Matriculación y Trayectoria Estudiantil del "
+                "MINEDU de 2023 y 2024. Cada registro representa un grupo educativo con "
+                "conteos y características agregadas; no contiene una predicción individual."
+            ),
+            P(
+                "El objetivo de riesgo marca si el grupo registró al menos un retiro. La "
+                "tasa de retiro se calcula como estudiantes retirados divididos entre el "
+                "total matriculado. Las variables de resultado del mismo año no se usan "
+                "como predictores."
+            ),
+            id="datos",
+            cls="info-section",
+        ),
+        Section(
+            H2("Modelos y flujo"),
+            P(
+                "Se comparan Random Forest y XGBoost. El flujo separa dos tareas: estimar "
+                "la probabilidad de que un grupo tenga algún retiro y estimar la tasa entre "
+                "los grupos donde hubo retiros. La tasa esperada combina ambas salidas."
+            ),
+            P(
+                "Los modelos se entrenan y calibran con 2023; 2024 queda como prueba "
+                "temporal. El entrenamiento vuelve a calcular las proporciones desde los "
+                "conteos originales y aprende imputaciones y categorías usando el bloque "
+                "de entrenamiento."
+            ),
+            id="modelos",
+            cls="info-section",
+        ),
+        Section(
+            H2("Resultados de la evaluación disponible"),
+            P(
+                "Para priorizar grupos con retiros, XGBoost obtuvo average precision de "
+                "0.255 y Random Forest 0.216 en 2024. Al revisar el 10% de grupos con "
+                "mayor puntaje, XGBoost recuperó el 38.0% de los grupos con retiro."
+            ),
+            P(
+                "La tasa esperada conjunta tuvo un error absoluto medio de 1.32 puntos "
+                "porcentuales; el baseline que predice cero obtuvo 0.72. Por eso, la tasa "
+                "se presenta como referencia exploratoria y la utilidad principal del "
+                "sistema es ordenar grupos para revisión."
+            ),
+            id="evaluacion",
+            cls="info-section",
+        ),
+        Section(
+            H2("Alcance y límites"),
+            Ul(
+                Li("La unidad analizada es el grupo educativo, no la persona."),
+                Li("La prueba temporal puede incluir instituciones presentes en ambos años; no mide generalización a instituciones nuevas."),
+                Li("Las asociaciones del modelo no demuestran causas del retiro."),
+                Li("El puntaje orienta la revisión y no debe usarse como decisión automática sobre estudiantes o instituciones."),
+            ),
+            id="limites",
+            cls="info-section",
+        ),
+        Section(
+            H2("Tecnologías"),
+            P(
+                "Python, pandas y NumPy preparan los datos; scikit-learn y XGBoost entrenan "
+                "y comparan los modelos. FastHTML sirve el estimador y el dashboard. Los "
+                "modelos y el esquema de entrada se guardan en JSON. El módulo C++17 consume "
+                "un CSV de predicciones para organizar alertas por prioridad."
+            ),
+            id="tecnologias",
+            cls="info-section",
+        ),
+        Div(
+            A("Ir al predictor", href="/#predictor", cls="landing-action primary"),
+            A("Ver el dashboard", href="/dashboard", cls="landing-action secondary"),
+            cls="info-actions",
+        ),
+        cls="info-article",
+    )
+    return Html(
+        Head(
+            Meta(charset="utf-8"),
+            Meta(name="viewport", content="width=device-width, initial-scale=1"),
+            Title("Acerca del proyecto · AlertaRetiro Perú"),
+            Meta(
+                name="description",
+                content="Datos, metodología, evaluación y alcance del proyecto AlertaRetiro Perú basado en registros agregados del MINEDU.",
+            ),
+            Link(rel="stylesheet", href="/static/css/style.css"),
+            Script(src="/static/js/site.js", defer=True),
+        ),
+        Body(
+            app_layout(
+                "about",
+                page_header(
+                    "Acerca del proyecto",
+                    "Una guía clara sobre el problema, los datos y lo que la estimación puede —y no puede— decir.",
+                    section_id="informacion",
+                ),
+                Main(index, article, cls="info-layout page-content"),
+                Footer("Proyecto académico de Inteligencia Artificial · MINEDU 2023–2024"),
+            ),
         ),
     )
 
@@ -214,116 +648,58 @@ def _axis_limit(value: float) -> float:
     return step * magnitude
 
 
-def _svg_rate_chart(title: str, rows: list[dict]):
-    width = 900
-    left = 250
-    plot_width = 540
-    top = 28
-    row_height = 58
-    axis_bottom = top + len(rows) * row_height
-    height = axis_bottom + 42
+def _rate_chart(rows: list[dict]):
     maximum = max((row["rate"] for row in rows), default=0.0)
     axis_max = _axis_limit(maximum)
-    children = [ft_hx("title", title)]
-
-    for tick_index in range(5):
-        tick = axis_max * tick_index / 4
-        x = left + plot_width * tick_index / 4
-        children.extend(
-            [
-                ft_hx(
-                    "line",
-                    x1=x,
-                    y1=top - 5,
-                    x2=x,
-                    y2=axis_bottom,
-                    stroke="#dbe5e3",
-                    stroke_width="1",
-                ),
-                ft_hx(
-                    "text",
-                    f"{tick:.2f}%",
-                    x=x,
-                    y=axis_bottom + 25,
-                    fill="#526a70",
-                    font_size="14",
-                    text_anchor="middle",
-                ),
-            ]
-        )
-
-    for index, row in enumerate(rows):
-        y = top + index * row_height
-        bar_width = plot_width * row["rate"] / axis_max if axis_max else 0
-        children.extend(
-            [
-                ft_hx(
-                    "text",
-                    row["label"],
-                    x=8,
-                    y=y + 17,
-                    fill="#18323b",
-                    font_size="17",
-                    font_weight="600",
-                ),
-                ft_hx(
-                    "text",
+    chart_rows = [
+        Div(
+            Div(
+                Strong(row["label"]),
+                Span(
                     f"{row['groups']:,} grupos · {row['students']:,} estudiantes",
-                    x=8,
-                    y=y + 37,
-                    fill="#60777c",
-                    font_size="13",
+                    cls="rate-detail",
                 ),
-                ft_hx(
-                    "rect",
-                    x=left,
-                    y=y + 7,
-                    width=plot_width,
-                    height=22,
-                    rx=11,
-                    fill="#e8efed",
+                cls="rate-name",
+            ),
+            Div(
+                Div(
+                    Div(
+                        cls="rate-bar",
+                        style=f"width:{row['rate'] / axis_max * 100:.2f}%;",
+                    ),
+                    cls="rate-track",
                 ),
-                ft_hx(
-                    "rect",
-                    x=left,
-                    y=y + 7,
-                    width=max(bar_width, 1) if row["rate"] > 0 else 0,
-                    height=22,
-                    rx=11,
-                    fill="#087e72",
-                ),
-                ft_hx(
-                    "text",
-                    f"{row['rate']:.2f}%",
-                    x=left + plot_width + 13,
-                    y=y + 24,
-                    fill="#075d57",
-                    font_size="16",
-                    font_weight="700",
-                ),
-            ]
+                cls="rate-visual",
+            ),
+            Strong(f"{row['rate']:.2f}%", cls="rate-value"),
+            cls="rate-row",
+            role="listitem",
         )
-
-    return ft_hx(
-        "svg",
-        *children,
-        viewBox=f"0 0 {width} {height}",
-        role="img",
-        aria_label=title,
-        cls="rate-chart-svg",
+        for row in rows
+    ]
+    ticks = Div(
+        *[Span(f"{axis_max * index / 4:.2f}%") for index in range(5)],
+        cls="rate-ticks",
     )
+    axis = Div(
+        Div(cls="rate-axis-spacer", aria_hidden="true"),
+        ticks,
+        Span("Escala", cls="rate-axis-label"),
+        cls="rate-axis",
+    )
+    return Div(*chart_rows, axis, cls="rate-chart", role="list")
 
 
-def chart_card(title: str, description: str, rows: list[dict]):
+def chart_card(title: str, description: str, rows: list[dict], chart_class: str = ""):
     if not rows:
         chart_body = P("No hay registros para los filtros seleccionados.", cls="empty-chart")
     else:
-        chart_body = _svg_rate_chart(title, rows)
+        chart_body = _rate_chart(rows)
     return Article(
         H3(title),
         P(description, cls="chart-description"),
         chart_body,
-        cls="chart-card",
+        cls=f"chart-card {chart_class}".strip(),
     )
 
 
@@ -413,6 +789,7 @@ def model_evaluation(metrics: dict):
             cls="method-note",
         ),
         cls="model-section",
+        id="evaluacion-modelos",
     )
 
 
@@ -465,70 +842,74 @@ async def dashboard(request):
             Meta(name="viewport", content="width=device-width, initial-scale=1"),
             Title("Dashboard · AlertaRetiro Perú"),
             Link(rel="stylesheet", href="/static/css/style.css"),
+            Script(src="/static/js/site.js", defer=True),
         ),
         Body(
-            Header(
-                Div("MINEDU · PROYECTO ACADÉMICO", cls="topline"),
-                Div(
-                    H1("Dashboard de retiro escolar"),
-                    P(
-                        "Explora los registros agregados de Matriculación y Trayectoria "
-                        "Estudiantil de 2023 y 2024.",
-                        cls="hero-copy",
-                    ),
-                    cls="hero-inner",
-                ),
-                site_navigation("dashboard"),
-                cls="hero dashboard-hero",
-            ),
-            Main(
-                Section(
-                    H2("Panorama de los grupos educativos"),
-                    P(
-                        "Las tasas se calculan de forma ponderada: retiros registrados "
-                        "divididos entre estudiantes contabilizados.",
-                        cls="section-copy",
-                    ),
-                    filters,
+            app_layout(
+                "dashboard",
+                page_header(
+                    "Matrícula y retiro escolar",
+                    "Panorama de los grupos educativos y evaluación temporal del riesgo de retiro.",
                     Div(
-                        metric_card("Grupos analizados", f"{summary['total_groups']:,}", "Registros del dataset limpio."),
-                        metric_card("Estudiantes contabilizados", f"{summary['students']:,}", "Suma de estudiantes en los grupos seleccionados."),
-                        metric_card("Retiros registrados", f"{summary['withdrawn']:,}", "Conteo agregado de retiro escolar."),
-                        metric_card("Tasa ponderada de retiro", f"{summary['weighted_rate']:.2f}%", "Retiros ÷ estudiantes contabilizados."),
-                        cls="dashboard-metrics overview-metrics",
+                        Div(Strong("2023"), Span("Entrenamiento y calibración"), cls="period-step"),
+                        Div(Strong("2024"), Span("Prueba temporal"), cls="period-step"),
+                        cls="hero-period",
                     ),
-                    cls="dashboard-section overview-section",
                 ),
-                Section(
-                    H2("Tasas observadas"),
-                    P(
-                        "Los filtros aplican a todos los gráficos. Las tasas son ponderadas "
-                        "por matrícula; el eje muestra la escala y cada fila indica el "
-                        "número de grupos y estudiantes.",
-                        cls="section-copy",
+                Main(
+                    Section(
+                        H2("Panorama de los grupos educativos"),
+                        P(
+                            "Las tasas se calculan de forma ponderada: retiros registrados "
+                            "divididos entre estudiantes contabilizados.",
+                            cls="section-copy",
+                        ),
+                        filters,
+                        Div(
+                            metric_card("Grupos analizados", f"{summary['total_groups']:,}", "Registros del dataset limpio."),
+                            metric_card("Estudiantes contabilizados", f"{summary['students']:,}", "Suma de estudiantes en los grupos seleccionados."),
+                            metric_card("Retiros registrados", f"{summary['withdrawn']:,}", "Conteo agregado de retiro escolar."),
+                            metric_card("Tasa ponderada de retiro", f"{summary['weighted_rate']:.2f}%", "Retiros ÷ estudiantes contabilizados."),
+                            cls="dashboard-metrics overview-metrics",
+                        ),
+                        cls="dashboard-section overview-section",
                     ),
                     Div(
-                        chart_card("Por año", "Comparación temporal para los filtros seleccionados.", summary["annual"]),
-                        chart_card("Por nivel educativo", "Tasa ponderada dentro de cada nivel.", summary["by_level"]),
-                        chart_card("Por tipo de gestión", "Tasa ponderada por gestión pública o privada.", summary["by_management"]),
-                        cls="dashboard-charts",
+                        Section(
+                            H2("Tasas observadas"),
+                            P(
+                                "Los filtros aplican a todos los gráficos. Las tasas son ponderadas "
+                                "por matrícula; el eje muestra la escala y cada fila indica el "
+                                "número de grupos y estudiantes.",
+                                cls="section-copy",
+                            ),
+                            Div(
+                                chart_card("Por año", "Comparación temporal para los filtros seleccionados.", summary["annual"], "annual-chart"),
+                                chart_card("Por nivel educativo", "Tasa ponderada dentro de cada nivel.", summary["by_level"]),
+                                chart_card("Por tipo de gestión", "Tasa ponderada por gestión pública o privada.", summary["by_management"]),
+                                cls="dashboard-charts",
+                            ),
+                            cls="dashboard-section chart-section",
+                            id="observaciones",
+                        ),
+                        model_evaluation(model),
+                        Section(
+                            H2("Alcance de los datos"),
+                            P(
+                                f"El filtro actual incluye {summary['groups_with_withdrawal']:,} grupos "
+                                f"con al menos un retiro ({summary['event_share']:.2f}% de los grupos seleccionados). "
+                                "Cada fila representa un grupo educativo agregado, no una persona. "
+                                "Los patrones describen asociaciones y no identifican causas del retiro."
+                            ),
+                            cls="dashboard-section scope-section",
+                            id="metodologia",
+                        ),
+                        cls="dashboard-grid",
                     ),
-                    cls="dashboard-section",
+                    cls="page-content dashboard-content",
                 ),
-                model_evaluation(model),
-                Section(
-                    H2("Alcance de los datos"),
-                    P(
-                        f"El filtro actual incluye {summary['groups_with_withdrawal']:,} grupos "
-                        f"con al menos un retiro ({summary['event_share']:.2f}% de los grupos seleccionados). "
-                        "Cada fila representa un grupo educativo agregado, no una persona. "
-                        "Los patrones describen asociaciones y no identifican causas del retiro.",
-                    ),
-                    cls="dashboard-section scope-section",
-                ),
-                cls="page-content dashboard-content",
+                Footer("Proyecto de Inteligencia Artificial · Datos MINEDU 2023–2024"),
             ),
-            Footer("Proyecto de Inteligencia Artificial · Datos MINEDU 2023–2024"),
         ),
     )
 
