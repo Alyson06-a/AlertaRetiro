@@ -1,0 +1,114 @@
+{
+  "project": "AlertaRetiro Perú",
+  "approach": "modelo de dos etapas (riesgo de retiro y tasa condicional)",
+  "target": "tasa_retiro",
+  "train_year": 2023,
+  "test_year": 2024,
+  "train_rows": 286981,
+  "calibration_rows": 57397,
+  "test_rows": 281274,
+  "positive_train_groups": 27287,
+  "positive_test_groups": 20608,
+  "features": [
+    "Edad",
+    "log_total",
+    "tasa_mujer",
+    "tasa_venezolanos",
+    "tasa_extranjeros",
+    "tasa_sin_dni",
+    "tasa_discapacidad",
+    "tasa_atraso",
+    "dsc_nivel",
+    "tipo_gestion"
+  ],
+  "risk_selection_metric": "average_precision",
+  "rate_selection_metric": "mae among groups with at least one withdrawal",
+  "selected_risk_model": "xgboost",
+  "selected_rate_model": "xgboost",
+  "model_feature_preprocessing": "Las proporciones de entrada se recalculan desde conteos originales conservados en MTE_limpio.csv; no se usan las proporciones con valores atípicos imputados sobre ambos años.",
+  "risk_metrics_2024": {
+    "random_forest": {
+      "average_precision": 0.21562771769943107,
+      "roc_auc": 0.7521896602087484,
+      "brier_score": 0.06349503792323069,
+      "precision_top_10_percent": 0.2463381683731513,
+      "recall_top_10_percent": 0.336228649068323,
+      "event_prevalence": 0.0732666368025484,
+      "groups_in_top_10_percent": 28128
+    },
+    "xgboost": {
+      "average_precision": 0.255254107885476,
+      "roc_auc": 0.7904579204593186,
+      "brier_score": 0.06186948010047312,
+      "precision_top_10_percent": 0.27854806598407283,
+      "recall_top_10_percent": 0.3801921583850932,
+      "event_prevalence": 0.0732666368025484,
+      "groups_in_top_10_percent": 28128
+    }
+  },
+  "conditional_rate_metrics_2024": {
+    "random_forest": {
+      "mae": 0.04291229521818829,
+      "mae_percentage_points": 4.291229521818829,
+      "rmse": 0.08532621506021751,
+      "rmse_percentage_points": 8.532621506021751,
+      "r2": 0.6045453973337098
+    },
+    "xgboost": {
+      "mae": 0.04252228956930606,
+      "mae_percentage_points": 4.2522289569306055,
+      "rmse": 0.08474276364497102,
+      "rmse_percentage_points": 8.474276364497102,
+      "r2": 0.6099350586241405
+    }
+  },
+  "expected_rate_metrics_2024": {
+    "random_forest": {
+      "mae": 0.014398576306985504,
+      "mae_percentage_points": 1.4398576306985504,
+      "rmse": 0.04267397423688446,
+      "rmse_percentage_points": 4.267397423688446,
+      "r2": 0.08948366177050648
+    },
+    "xgboost": {
+      "mae": 0.01323459110671727,
+      "mae_percentage_points": 1.323459110671727,
+      "rmse": 0.04205490162731021,
+      "rmse_percentage_points": 4.205490162731021,
+      "r2": 0.11570981508021683
+    },
+    "modelo_hibrido_ganador": {
+      "mae": 0.01323459110671727,
+      "mae_percentage_points": 1.323459110671727,
+      "rmse": 0.04205490162731021,
+      "rmse_percentage_points": 4.205490162731021,
+      "r2": 0.11570981508021683
+    }
+  },
+  "zero_rate_baseline_2024": {
+    "mae": 0.007174933796405143,
+    "mae_percentage_points": 0.7174933796405143,
+    "rmse": 0.04529369221870465,
+    "rmse_percentage_points": 4.529369221870465,
+    "r2": -0.02573933712100196
+  },
+  "model_artifacts": {
+    "risk": {
+      "format": "xgboost_native_json",
+      "task": "classification",
+      "file": "modelo_riesgo_ganador.json"
+    },
+    "conditional_rate": {
+      "format": "xgboost_native_json",
+      "task": "regression",
+      "file": "modelo_tasa_ganador.json"
+    }
+  },
+  "limitations": [
+    "La evaluación reserva 2024 como periodo de prueba y usa 2023 para ajustar/calibrar.",
+    "Las filas representan grupos agregados de estudiantes, no personas individuales.",
+    "Una institución puede aparecer en ambos años; la prueba mide proyección temporal y no generalización a instituciones nuevas.",
+    "El puntaje se calibra con una partición aleatoria de 2023; cambios de distribución en años futuros pueden afectar la calibración.",
+    "Una asociación predictiva no demuestra causalidad ni identifica por sí sola la causa del retiro."
+  ]
+}

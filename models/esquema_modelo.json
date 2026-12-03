@@ -1,0 +1,83 @@
+{
+  "numeric_features": [
+    "Edad",
+    "log_total",
+    "tasa_mujer",
+    "tasa_venezolanos",
+    "tasa_extranjeros",
+    "tasa_sin_dni",
+    "tasa_discapacidad",
+    "tasa_atraso"
+  ],
+  "categorical_features": [
+    "dsc_nivel",
+    "tipo_gestion"
+  ],
+  "numeric_medians": {
+    "Edad": 8.0,
+    "log_total": 2.70805020110221,
+    "tasa_mujer": 0.4956521739130435,
+    "tasa_venezolanos": 0.0,
+    "tasa_extranjeros": 0.0,
+    "tasa_sin_dni": 0.0,
+    "tasa_discapacidad": 0.0,
+    "tasa_atraso": 0.0
+  },
+  "categories": {
+    "dsc_nivel": [
+      "Inicial - Cuna",
+      "Inicial - Cuna-Jardín",
+      "Inicial - Jardín",
+      "Inicial no escolarizado",
+      "Primaria",
+      "Secundaria",
+      "Desconocido"
+    ],
+    "tipo_gestion": [
+      "Privada",
+      "Pública",
+      "Desconocido"
+    ]
+  },
+  "encoded_features": [
+    "num_Edad",
+    "num_log_total",
+    "num_tasa_mujer",
+    "num_tasa_venezolanos",
+    "num_tasa_extranjeros",
+    "num_tasa_sin_dni",
+    "num_tasa_discapacidad",
+    "num_tasa_atraso",
+    "cat_dsc_nivel_00",
+    "cat_dsc_nivel_01",
+    "cat_dsc_nivel_02",
+    "cat_dsc_nivel_03",
+    "cat_dsc_nivel_04",
+    "cat_dsc_nivel_05",
+    "cat_dsc_nivel_06",
+    "cat_tipo_gestion_00",
+    "cat_tipo_gestion_01",
+    "cat_tipo_gestion_02"
+  ],
+  "calibration": {
+    "slope": 0.9898572271057079,
+    "intercept": -2.2303682625743853
+  },
+  "selected_risk_model": "xgboost",
+  "selected_rate_model": "xgboost",
+  "risk_artifact": {
+    "format": "xgboost_native_json",
+    "task": "classification",
+    "file": "modelo_riesgo_ganador.json"
+  },
+  "conditional_rate_artifact": {
+    "format": "xgboost_native_json",
+    "task": "regression",
+    "file": "modelo_tasa_ganador.json"
+  },
+  "target": "tasa_retiro",
+  "target_description": "tasa_retiro = Retirado / TotalEstudiantes",
+  "risk_description": "Puntaje calibrado para Retirado > 0",
+  "train_year": 2023,
+  "test_year": 2024
+}
