@@ -10,10 +10,9 @@ La estructura de presentación sigue la referencia de [MiingresoPeru](https://gi
 - `notebooks/02_Modelos_AlertaRetiro.ipynb`: segunda parte; compara Random Forest y XGBoost, evalúa el riesgo y la tasa, y descarga los artefactos JSON.
 - `train_models.py`: mismo flujo de entrenamiento para ejecutarlo localmente.
 - `dashboard.py`: agrega los datos limpios para los indicadores y gráficos del dashboard.
-- `exportar_alertas.py`: calcula puntajes por grupo y exporta un CSV de alertas para el módulo C++.
+- `exportar_alertas.py`: calcula, ordena y exporta en CSV los puntajes por grupo usando Python.
 - `predictor.py`: prepara los datos del formulario y carga los modelos JSON.
 - `main.py`: aplicación web construida con FastHTML.
-- `cpp/src/main.cpp`: componente C++17 con clases, una lista de prioridad y recorridos recursivos para ordenar y presentar grupos.
 - `docs/MATRIZ_RUBRICA.md`: relaciona cada requisito de la guía con lo que ya existe y lo que falta para el informe final.
 - `static/css/style.css`: estilos de la aplicación.
 - `models/`: modelos XGBoost JSON, esquema de características y métricas de la evaluación actual. Se pueden regenerar al entrenar.
@@ -53,16 +52,13 @@ python main.py
 
 El CSV limpio no se incluye en GitHub porque supera el límite de tamaño por archivo. Genéralo con el notebook de limpieza y guárdalo localmente en `data/processed/MTE_limpio.csv` para que el dashboard pueda cargar los registros.
 
-Para generar un lote de alertas y procesarlo en C++:
+Para generar y priorizar un lote de alertas íntegramente en Python:
 
 ```powershell
 python exportar_alertas.py --year 2024 --limit 1000
-cd cpp
-g++ -std=c++17 -O2 src/main.cpp -o alertas.exe
-.\alertas.exe examples\predicciones_demo.csv 50
 ```
 
-El módulo C++ recibe predicciones calculadas por Python, las ordena por riesgo y muestra los diez grupos con mayor puntaje. La lista está encapsulada como tipo de dato abstracto; las clases demuestran POO y los recorridos recursivos cuentan alertas sobre el umbral y presentan los resultados.
+El script calcula los puntajes con los modelos XGBoost guardados, los ordena de mayor a menor riesgo y genera `data/processed/alertas_priorizadas.csv`.
 
 ## Qué estima y por qué
 
@@ -87,6 +83,6 @@ La evaluación entrena/calibra con 2023 y reserva 2024 para medir la proyección
 - scikit-learn para Random Forest, calibración y métricas.
 - XGBoost para boosting y exportación nativa JSON cuando resulte seleccionado.
 - FastHTML para formulario y aplicación web.
-- C++17 para la estructura de datos y la priorización recursiva de alertas.
+- Python para calcular y ordenar las alertas por prioridad.
 - Matplotlib/Seaborn y Power BI para visualización y análisis.
 - JSON para guardar modelos, esquema y métricas de comparación.

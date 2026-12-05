@@ -1,4 +1,4 @@
-"""Export batch XGBoost estimates for the C++ alert-priority module."""
+"""Exporta y prioriza predicciones de retiro escolar usando Python."""
 
 from __future__ import annotations
 
@@ -16,12 +16,12 @@ from train_models import calibrate_probability, encode_features, prepare_data
 ROOT = Path(__file__).resolve().parent
 DATA_PATH = ROOT / "data" / "processed" / "MTE_limpio.csv"
 MODEL_DIR = ROOT / "models"
-DEFAULT_OUTPUT = ROOT / "cpp" / "examples" / "predicciones_demo.csv"
+DEFAULT_OUTPUT = ROOT / "data" / "processed" / "alertas_priorizadas.csv"
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Exporta predicciones de riesgo para procesarlas con el módulo C++."
+        description="Exporta predicciones de riesgo ordenadas por prioridad usando Python."
     )
     parser.add_argument("--year", type=int, default=2024)
     parser.add_argument("--limit", type=int, default=1000,
@@ -36,7 +36,7 @@ def main() -> None:
     risk_meta = schema["risk_artifact"]
     rate_meta = schema["conditional_rate_artifact"]
     if risk_meta["format"] != "xgboost_native_json" or rate_meta["format"] != "xgboost_native_json":
-        raise ValueError("Este exportador C++ espera modelos XGBoost en JSON nativo.")
+        raise ValueError("Este exportador requiere modelos XGBoost en JSON nativo.")
 
     data = prepare_data(pd.read_csv(DATA_PATH, low_memory=False))
     data = data[data["anio"] == args.year].copy()

@@ -49,8 +49,12 @@ def site_navigation(active: str):
             ),
             Div(
                 A(
-                    Span("AR", cls="brand-mark"),
-                    Span(Strong("AlertaRetiro"), Small("Matrícula y trayectoria escolar"), cls="brand-copy"),
+                    Img(
+                        src="/static/images/logo-minedu.png",
+                        alt="Ministerio de Educación del Perú",
+                        cls="minedu-logo",
+                    ),
+                    Span(Strong("AlertaRetiro"), Small("Proyecto académico · datos MINEDU"), cls="brand-copy"),
                     href="/#inicio",
                     cls="site-brand",
                     aria_label="AlertaRetiro Perú, inicio",
@@ -71,6 +75,7 @@ def site_navigation(active: str):
             ),
         ),
         cls="site-nav",
+        hx_boost="true",
     )
 
 
@@ -95,14 +100,14 @@ def education_illustration():
 def home_hero():
     slides = [
         Article(
-            P("Ventana de análisis", cls="hero-slide-kicker"),
-            H2("Dos años, una lectura temporal"),
+            P("Una base, dos etapas", cls="hero-slide-kicker"),
+            H2("Los datos están unidos; la prueba respeta el tiempo"),
             Div(
-                Div(Strong("2023"), Span("Entrenamiento y calibración"), cls="hero-year-step"),
-                Div(Strong("2024"), Span("Prueba temporal"), cls="hero-year-step"),
+                Div(Strong("2023"), Span("Ajuste y calibración"), cls="hero-year-step"),
+                Div(Strong("2024"), Span("Evaluación final"), cls="hero-year-step"),
                 cls="hero-year-line",
             ),
-            P("Los grupos de 2024 permiten observar cómo se comporta el modelo en un periodo posterior."),
+            P("La limpieza conserva ambos años en un solo archivo. El modelo usa 2023 para ajustarse y calibrarse; 2024 queda reservado para medir cómo funciona en un periodo posterior."),
             cls="hero-slide active",
             data_hero_slide="0",
             aria_hidden="false",
@@ -239,7 +244,7 @@ def select_field(name: str, label: str, options: list[str]):
     )
 
 
-def number_field(name: str, label: str, minimum: int, maximum: int, suffix: str = ""):
+def number_field(name: str, label: str, minimum: int, maximum: int, suffix: str = "", hint: str = ""):
     return Div(
         Label(label, For=name),
         Div(
@@ -250,12 +255,14 @@ def number_field(name: str, label: str, minimum: int, maximum: int, suffix: str 
                 min=minimum,
                 max=maximum,
                 step="any" if suffix == "%" else 1,
-                placeholder=f"Entre {minimum} y {maximum}",
+                placeholder=f"{minimum}–{maximum}",
                 required=True,
+                aria_describedby=f"{name}-hint" if hint else None,
             ),
             Span(suffix, cls="input-suffix") if suffix else None,
             cls="input-wrap",
         ),
+        P(hint, id=f"{name}-hint", cls="field-hint") if hint else None,
         cls="field",
     )
 
@@ -305,19 +312,32 @@ def get():
     )
     form = Form(
         Div(
-            select_field("dsc_nivel", "Nivel educativo", NIVELES),
-            select_field("tipo_gestion", "Tipo de gestión", GESTIONES),
-            number_field("Edad", "Edad del grupo", 3, 100, "años"),
-            number_field("TotalEstudiantes", "Estudiantes del grupo", 5, 1_000_000),
-            number_field("tasa_mujer", "Proporción de mujeres", 0, 100, "%"),
-            number_field("tasa_venezolanos", "Proporción de estudiantes venezolanos", 0, 100, "%"),
-            number_field("tasa_extranjeros", "Proporción de estudiantes extranjeros", 0, 100, "%"),
-            number_field("tasa_sin_dni", "Proporción sin DNI validado", 0, 100, "%"),
-            number_field("tasa_discapacidad", "Proporción con discapacidad", 0, 100, "%"),
-            number_field("tasa_atraso", "Proporción con atraso escolar", 0, 100, "%"),
-            cls="form-grid",
+            H3("Datos del grupo"),
+            P("Empieza con el nivel, el tipo de gestión y el tamaño del grupo.", cls="form-step-copy"),
+            Div(
+                select_field("dsc_nivel", "Nivel educativo", NIVELES),
+                select_field("tipo_gestion", "Tipo de gestión", GESTIONES),
+                number_field("Edad", "Edad promedio del grupo", 3, 100, "años", "Usa la edad promedio registrada para el grupo."),
+                number_field("TotalEstudiantes", "Total de estudiantes", 5, 1_000_000, hint="Cantidad de estudiantes matriculados que representa el grupo."),
+                cls="form-grid",
+            ),
+            cls="form-step",
         ),
-        Button("Estimar tasa de retiro", type="submit", cls="submit-button"),
+        Div(
+            H3("Composición del grupo"),
+            P("Ingresa porcentajes entre 0 y 100. Por ejemplo, escribe 25 para indicar 25%.", cls="form-step-copy"),
+            Div(
+                number_field("tasa_mujer", "Estudiantes mujeres", 0, 100, "%"),
+                number_field("tasa_venezolanos", "Estudiantes venezolanos", 0, 100, "%"),
+                number_field("tasa_extranjeros", "Estudiantes extranjeros", 0, 100, "%"),
+                number_field("tasa_sin_dni", "Sin DNI validado", 0, 100, "%"),
+                number_field("tasa_discapacidad", "Con discapacidad", 0, 100, "%"),
+                number_field("tasa_atraso", "Con atraso escolar", 0, 100, "%"),
+                cls="form-grid",
+            ),
+            cls="form-step",
+        ),
+        Button("Calcular estimación del grupo", type="submit", cls="submit-button"),
         method="post",
         action="/predecir",
         hx_post="/predecir",
@@ -404,6 +424,38 @@ def get():
         cls="about-preview",
         id="acerca",
     )
+    faqs = Section(
+        Div(
+            H2("Preguntas que suelen surgir"),
+            P("Respuestas breves para interpretar los resultados con el contexto adecuado.", cls="section-copy"),
+            cls="faq-heading",
+        ),
+        Div(
+            Details(
+                Summary("¿Qué significa el puntaje de riesgo?"),
+                P("Es una estimación de la probabilidad de que un grupo educativo registre al menos un retiro. Sirve para ordenar grupos y decidir cuáles revisar primero."),
+                cls="faq-item",
+            ),
+            Details(
+                Summary("¿Predice qué estudiante se retirará?"),
+                P("No. La unidad analizada es el grupo educativo y los datos son agregados. El sistema no identifica ni predice resultados de personas."),
+                cls="faq-item",
+            ),
+            Details(
+                Summary("¿Cómo se evaluaron los modelos?"),
+                P("La limpieza une los registros de ambos años. Después, el modelado usa 2023 para ajustar y calibrar los puntajes, y reserva 2024 para la evaluación final. Así se mide el desempeño en un periodo posterior."),
+                cls="faq-item",
+            ),
+            Details(
+                Summary("¿La tasa esperada es una predicción precisa?"),
+                P("Debe leerse como referencia exploratoria: en 2024, predecir cero tuvo menor error que el modelo de tasa. La utilidad principal es priorizar grupos usando el puntaje de riesgo."),
+                cls="faq-item",
+            ),
+            cls="faq-grid",
+        ),
+        cls="faq-section",
+        id="preguntas",
+    )
     return Html(
         Head(
             Meta(charset="utf-8"),
@@ -422,10 +474,9 @@ def get():
                     about_preview,
                     Section(
                         Div(
-                            H2("Perfil del grupo educativo"),
+                            H2("Describe un grupo educativo"),
                             P(
-                                "Completa las características del grupo. Los porcentajes "
-                                "se ingresan de 0 a 100.",
+                                "Usa datos agregados de un grupo, no información de una persona.",
                                 cls="section-copy",
                             ),
                             status,
@@ -465,6 +516,7 @@ def get():
                         cls="about-section",
                         id="metodologia",
                     ),
+                    faqs,
                     cls="page-content",
                 ),
                 Footer(
@@ -591,8 +643,8 @@ def about_project():
             P(
                 "Python, pandas y NumPy preparan los datos; scikit-learn y XGBoost entrenan "
                 "y comparan los modelos. FastHTML sirve el estimador y el dashboard. Los "
-                "modelos y el esquema de entrada se guardan en JSON. El módulo C++17 consume "
-                "un CSV de predicciones para organizar alertas por prioridad."
+                "modelos y el esquema de entrada se guardan en JSON. Python genera y ordena "
+                "las predicciones de los grupos según su puntaje de riesgo."
             ),
             id="tecnologias",
             cls="info-section",
@@ -760,7 +812,9 @@ def model_evaluation(metrics: dict):
     return Section(
         H2("Evaluación de los modelos"),
         P(
-            "Prueba temporal: entrenamiento y calibración con 2023; evaluación con 2024. "
+            "La base limpia conserva unidos 2023 y 2024. Para la evaluación temporal, "
+            "el ajuste y la calibración se hacen dentro de 2023; 2024 queda reservado "
+            "para la evaluación final. "
             "Las métricas de riesgo miden ordenamiento de grupos; las de tasa miden "
             "precisión numérica y no son intercambiables.",
             cls="section-copy",
@@ -851,8 +905,8 @@ async def dashboard(request):
                     "Matrícula y retiro escolar",
                     "Panorama de los grupos educativos y evaluación temporal del riesgo de retiro.",
                     Div(
-                        Div(Strong("2023"), Span("Entrenamiento y calibración"), cls="period-step"),
-                        Div(Strong("2024"), Span("Prueba temporal"), cls="period-step"),
+                        Div(Strong("2023"), Span("Ajuste y calibración"), cls="period-step"),
+                        Div(Strong("2024"), Span("Evaluación final"), cls="period-step"),
                         cls="hero-period",
                     ),
                 ),

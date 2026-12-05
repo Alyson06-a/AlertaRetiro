@@ -24,27 +24,32 @@
     });
   }
 
-  const slides = [...document.querySelectorAll("[data-hero-slide]")];
-  const dots = [...document.querySelectorAll("[data-hero-dot]")];
-  if (!slides.length) return;
+  const initCarousel = (scope = document) => {
+    const slides = [...scope.querySelectorAll("[data-hero-slide]")];
+    const dots = [...scope.querySelectorAll("[data-hero-dot]")];
+    if (!slides.length) return;
 
-  let current = 0;
-  const showSlide = (index) => {
-    current = (index + slides.length) % slides.length;
-    slides.forEach((slide, slideIndex) => {
-      const active = slideIndex === current;
-      slide.classList.toggle("active", active);
-      slide.setAttribute("aria-hidden", String(!active));
-    });
-    dots.forEach((dot, dotIndex) => {
-      const active = dotIndex === current;
-      dot.classList.toggle("active", active);
-      dot.setAttribute("aria-pressed", String(active));
-    });
+    let current = 0;
+    const showSlide = (index) => {
+      current = (index + slides.length) % slides.length;
+      slides.forEach((slide, slideIndex) => {
+        const active = slideIndex === current;
+        slide.classList.toggle("active", active);
+        slide.setAttribute("aria-hidden", String(!active));
+      });
+      dots.forEach((dot, dotIndex) => {
+        const active = dotIndex === current;
+        dot.classList.toggle("active", active);
+        dot.setAttribute("aria-pressed", String(active));
+      });
+    };
+
+    scope.querySelector("[data-hero-previous]")?.addEventListener("click", () => showSlide(current - 1));
+    scope.querySelector("[data-hero-next]")?.addEventListener("click", () => showSlide(current + 1));
+    dots.forEach((dot) => dot.addEventListener("click", () => showSlide(Number(dot.dataset.heroDot))));
+    showSlide(0);
   };
 
-  document.querySelector("[data-hero-previous]")?.addEventListener("click", () => showSlide(current - 1));
-  document.querySelector("[data-hero-next]")?.addEventListener("click", () => showSlide(current + 1));
-  dots.forEach((dot) => dot.addEventListener("click", () => showSlide(Number(dot.dataset.heroDot))));
-  showSlide(0);
+  initCarousel();
+  document.addEventListener("htmx:afterSettle", (event) => initCarousel(event.detail?.elt || document));
 })();

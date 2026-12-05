@@ -9,10 +9,10 @@ Esta matriz separa lo que ya existe de lo que todavía se debe preparar para la 
 | Caso organizacional y proceso | Parcial | Caso: priorizar grupos educativos para revisar el riesgo de retiro. Falta escribir formalmente el problema general y los específicos. |
 | Dataset público | Cubierto | MTE del MINEDU 2023–2024; limpieza en `notebooks/01_Limpieza_MTE_2023_2024.ipynb`. |
 | Machine learning | Cubierto como prototipo | Random Forest y XGBoost se comparan; XGBoost quedó seleccionado en la evaluación temporal disponible. Verificar que los modelos cumplan “diferentes a los revisados en clase”. |
-| Aplicación y visualización | Parcial/cubierto | Python + FastHTML muestra el estimado para un grupo; el notebook usa gráficos. Incorporar el tablero Power BI del grupo y documentar qué gráfico responde a cada objetivo. |
-| C++ y temas del curso | Incorporado en código; falta compilar y demostrar | `cpp/src/main.cpp` define clases, una lista de prioridad encapsulada, inserción ordenada y recorridos recursivos para contar y mostrar alertas. |
-| Integración Python–C++ | Incorporada como flujo de archivos | `exportar_alertas.py` obtiene estimaciones de los JSON de XGBoost; C++ consume `cpp/examples/predicciones_demo.csv` y prioriza grupos. |
-| Deep learning | Opcional | No se añadirá salvo que el docente lo solicite; el modelo actual ya aborda el problema con ML supervisado. |
+| Aplicación y visualización | Cubierto en el prototipo | La app Python + FastHTML tiene un dashboard de indicadores y gráficos; el grupo también cuenta con un proyecto Power BI. En el informe, explicar qué aporta cada visualización y cómo responde a los objetivos. |
+| Implementación en Python | Cubierta | La aplicación FastHTML, el entrenamiento, la inferencia y la priorización de alertas se implementan en Python. |
+
+| Deep learning | Opcional en la guía escrita | El docente solicitó además procesamiento de imágenes. Falta definir un módulo acotado, su conjunto de imágenes y cómo complementará el análisis tabular sin mezclar fuentes incompatibles. |
 
 ## Informe requerido
 
@@ -23,7 +23,7 @@ Falta desarrollar el documento final, especialmente:
 - Antecedentes de soluciones relacionadas, consultando bases académicas indexadas.
 - Requerimientos funcionales y no funcionales.
 - Análisis de hardware y software.
-- Diseño de componentes y explicación del flujo Python–modelo–C++–interfaz.
+- Diseño de componentes y explicación del flujo Python–modelo–interfaz.
 - Evidencia de ejecución y pruebas documentadas.
 - Resultados de modelos, límites de la predicción y conclusiones.
 - Referencias y citas con el estilo que exige la universidad.
@@ -38,4 +38,4 @@ Falta desarrollar el documento final, especialmente:
 
 ## Interpretación que seguiremos
 
-La guía pide explícitamente un sistema en C++ en una sección y menciona Python y modelos de ML en la estructura del informe. Para cubrir ambos apartados, el proyecto mantiene el modelo y la interfaz web en Python, y usa el módulo C++ para organizar las predicciones mediante programación orientada a objetos, una estructura abstracta y recursividad. La interfaz FastHTML, los gráficos del notebook y Power BI aportan la parte visual; si el docente espera una biblioteca gráfica específicamente en C++, habrá que confirmarlo.
+El docente confirmó que el sistema debe implementarse íntegramente en Python: preparación de datos, entrenamiento e inferencia de modelos, priorización de alertas y aplicación web. La interfaz FastHTML, los gráficos del notebook y Power BI aportan la parte visual.
