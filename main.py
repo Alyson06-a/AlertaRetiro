@@ -1,9 +1,12 @@
 """FastHTML web app for group-level student withdrawal estimates."""
 
 import math
+from pathlib import Path
 
 from fasthtml.common import *
+from starlette.responses import Response
 from dashboard import dashboard_options, dashboard_summary
+from lector_fichas import leer_ficha
 
 from predictor import (
     GESTIONES,
@@ -25,6 +28,7 @@ def site_navigation(active: str):
         ("Acerca del proyecto", "/sobre-proyecto", "about"),
         ("Predictor", "/#predictor", "predictor"),
         ("Dashboard", "/dashboard", "dashboard"),
+        ("Lector de fichas", "/lector-fichas", "images"),
     ]
     def make_links(extra_class: str):
         return [
@@ -33,6 +37,7 @@ def site_navigation(active: str):
                 href=href,
                 cls=extra_class + (" active" if active == key else ""),
                 aria_current="page" if active == key else None,
+                data_nav_key=key,
             )
             for label, href, key in links
         ]
@@ -75,7 +80,6 @@ def site_navigation(active: str):
             ),
         ),
         cls="site-nav",
-        hx_boost="true",
     )
 
 
@@ -755,6 +759,37 @@ def chart_card(title: str, description: str, rows: list[dict], chart_class: str 
     )
 
 
+def comparison_chart(question: str, description: str, rows: list[tuple],
+                     axis_max: float, axis_label: str, conclusion: str):
+    """Draw comparable bars on one explicit scale, with readable values."""
+    return Article(
+        H3(question),
+        P(description, cls="chart-description"),
+        Div(
+            *[
+                Div(
+                    Span(label, cls="comparison-label"),
+                    Div(
+                        Div(
+                            cls=f"comparison-fill {variant}",
+                            style=f"width:{min(value / axis_max * 100, 100):.2f}%;",
+                        ),
+                        cls="comparison-track",
+                        aria_hidden="true",
+                    ),
+                    Strong(display, cls="comparison-value"),
+                    cls="comparison-row",
+                )
+                for label, value, display, variant in rows
+            ],
+            cls="comparison-rows",
+        ),
+        Div(Span("0"), Span(axis_label), cls="comparison-axis"),
+        P(conclusion, cls="comparison-conclusion"),
+        cls="comparison-chart",
+    )
+
+
 def model_evaluation(metrics: dict):
     risk = metrics.get("risk_metrics_2024", {})
     expected = metrics.get("expected_rate_metrics_2024", {})
@@ -769,65 +804,61 @@ def model_evaluation(metrics: dict):
     def pct(value: float) -> str:
         return f"{value * 100:.1f}%"
 
-    model_cards = []
-    for name, key in (("Random Forest", "random_forest"), ("XGBoost", "xgboost")):
-        values = risk.get(key, {})
-        if values:
-            model_cards.append(
-                Article(
-                    H3(name),
-                    Div(
-                        Div(P("Average precision"), Strong(pct(values["average_precision"]))),
-                        Div(P("ROC-AUC"), Strong(pct(values["roc_auc"]))),
-                        Div(P("Precisión top 10%"), Strong(pct(values["precision_top_10_percent"]))),
-                        Div(P("Cobertura top 10%"), Strong(pct(values["recall_top_10_percent"]))),
-                        cls="model-score-grid",
-                    ),
-                    cls="model-result-card",
-                )
-            )
+    forest = risk.get("random_forest", {})
+    boost = risk.get("xgboost", {})
+    if not forest or not boost:
+        return Section(
+            H2("Evaluación de modelos"),
+            P("Faltan métricas para comparar los dos modelos.", cls="empty-chart"),
+            cls="model-section",
+        )
+    ap_chart = comparison_chart(
+        "¿Qué modelo ordena mejor los grupos con retiro?",
+        "Average precision en 2024 · mayor es mejor.",
+        [
+            ("Random Forest", forest["average_precision"], f"{forest['average_precision']:.3f}", "forest"),
+            ("XGBoost", boost["average_precision"], f"{boost['average_precision']:.3f}", "boost"),
+        ],
+        0.30, "0,30 AP",
+        f"XGBoost obtuvo mayor AP. La proporción de grupos con retiro fue {pct(boost['event_prevalence'])}.",
+    )
+    coverage_chart = comparison_chart(
+        "Si revisamos el 10 % con mayor puntaje, ¿cuántos casos encontramos?",
+        "Porcentaje de todos los grupos con retiro incluidos en ese 10 % · mayor es mejor.",
+        [
+            ("Random Forest", forest["recall_top_10_percent"] * 100,
+             pct(forest["recall_top_10_percent"]), "forest"),
+            ("XGBoost", boost["recall_top_10_percent"] * 100,
+             pct(boost["recall_top_10_percent"]), "boost"),
+        ],
+        50, "50 %",
+        f"En ese 10 %, XGBoost recuperó {pct(boost['recall_top_10_percent'])} de los grupos con retiro.",
+    )
     expected_mae = expected.get("xgboost", {}).get("mae_percentage_points")
     baseline_mae = baseline.get("mae_percentage_points")
-    conditional_mae = metrics.get("conditional_rate_metrics_2024", {}).get("xgboost", {}).get(
-        "mae_percentage_points"
-    )
-    regression_cards = Div(
-        metric_card(
-            "MAE de tasa esperada · XGBoost",
-            f"{expected_mae:.2f} pp" if expected_mae is not None else "—",
-            "Error absoluto medio en puntos porcentuales, prueba 2024.",
-        ),
-        metric_card(
-            "MAE de tasa cero · referencia",
-            f"{baseline_mae:.2f} pp" if baseline_mae is not None else "—",
-            "Baseline: predecir cero para todos los grupos.",
-        ),
-        metric_card(
-            "MAE entre grupos con retiros",
-            f"{conditional_mae:.2f} pp" if conditional_mae is not None else "—",
-            "Estimación condicional de tasa, evaluada donde hubo retiro.",
-        ),
-        cls="dashboard-metrics regression-metrics",
+    rate_chart = comparison_chart(
+        "¿La tasa estimada supera a predecir siempre cero?",
+        "Error absoluto medio (MAE) en todos los grupos de 2024 · menor es mejor.",
+        [
+            ("XGBoost", expected_mae, f"{expected_mae:.2f} pp", "boost"),
+            ("Tasa cero", baseline_mae, f"{baseline_mae:.2f} pp", "baseline"),
+        ],
+        1.5, "1,5 pp",
+        "La tasa cero tuvo menor MAE; la tasa del modelo sigue siendo exploratoria.",
+    ) if expected_mae is not None and baseline_mae is not None else P(
+        "No hay métricas completas para comparar la tasa.", cls="empty-chart"
     )
     return Section(
         H2("Evaluación de los modelos"),
         P(
             "La base limpia conserva unidos 2023 y 2024. Para la evaluación temporal, "
-            "el ajuste y la calibración se hacen dentro de 2023; 2024 queda reservado "
-            "para la evaluación final. "
+            "el ajuste y la calibración se hacen dentro de 2023 y las métricas se "
+            "calculan con 2024. Estas métricas no cambian con los filtros superiores. "
             "Las métricas de riesgo miden ordenamiento de grupos; las de tasa miden "
             "precisión numérica y no son intercambiables.",
             cls="section-copy",
         ),
-        H3("Priorización de grupos con retiro"),
-        Div(*model_cards, cls="model-comparison-cards"),
-        P(
-            "En la prueba 2024, la prevalencia general de retiro fue "
-            f"{pct(risk.get('xgboost', {}).get('event_prevalence', 0))}.",
-            cls="method-note",
-        ),
-        H3("Estimación de la tasa de retiro"),
-        regression_cards,
+        Div(ap_chart, coverage_chart, rate_chart, cls="comparison-grid"),
         Aside(
             Strong("Lectura importante. "),
             "En la tasa esperada, el baseline de tasa cero tiene menor MAE que XGBoost. "
@@ -837,9 +868,10 @@ def model_evaluation(metrics: dict):
             cls="model-caveat",
         ),
         P(
-            "La evaluación 2024 puede incluir instituciones que también aparecen en 2023; "
-            "mide proyección temporal, no generalización a instituciones nuevas. "
-            "Asociación predictiva no demuestra causalidad.",
+            "Una institución puede aparecer en ambos años. Además, los modelos se "
+            "eligieron con las métricas de 2024, por lo que estas cifras pueden ser "
+            "optimistas como evaluación final independiente. Asociación predictiva "
+            "no demuestra causalidad.",
             cls="method-note",
         ),
         cls="model-section",
@@ -906,7 +938,7 @@ async def dashboard(request):
                     "Panorama de los grupos educativos y evaluación temporal del riesgo de retiro.",
                     Div(
                         Div(Strong("2023"), Span("Ajuste y calibración"), cls="period-step"),
-                        Div(Strong("2024"), Span("Evaluación final"), cls="period-step"),
+                        Div(Strong("2024"), Span("Comparación temporal"), cls="period-step"),
                         cls="hero-period",
                     ),
                 ),
@@ -932,21 +964,56 @@ async def dashboard(request):
                         Section(
                             H2("Tasas observadas"),
                             P(
-                                "Los filtros aplican a todos los gráficos. Las tasas son ponderadas "
+                                "Los filtros aplican a estas tasas observadas. Las tasas son ponderadas "
                                 "por matrícula; el eje muestra la escala y cada fila indica el "
                                 "número de grupos y estudiantes.",
                                 cls="section-copy",
                             ),
                             Div(
-                                chart_card("Por año", "Comparación temporal para los filtros seleccionados.", summary["annual"], "annual-chart"),
-                                chart_card("Por nivel educativo", "Tasa ponderada dentro de cada nivel.", summary["by_level"]),
-                                chart_card("Por tipo de gestión", "Tasa ponderada por gestión pública o privada.", summary["by_management"]),
+                                chart_card("¿Cómo cambió la tasa entre 2023 y 2024?", "Comparación temporal con los filtros seleccionados.", summary["annual"], "annual-chart"),
+                                chart_card("¿Qué niveles registraron mayor tasa de retiro?", "Tasa ponderada dentro de cada nivel.", summary["by_level"]),
+                                chart_card("¿Cómo varía la tasa según el tipo de gestión?", "Tasa ponderada por gestión pública o privada.", summary["by_management"]),
                                 cls="dashboard-charts",
                             ),
                             cls="dashboard-section chart-section",
                             id="observaciones",
                         ),
                         model_evaluation(model),
+                        Section(
+                            H2("Cómo se relaciona con Power BI"),
+                            P(
+                                "El informe Power BI tiene dos páginas: Matrícula y retiro escolar, y Edad y "
+                                "trayectoria estudiantil. Ambas herramientas describen los mismos registros "
+                                "agregados; la web añade la comparación Random Forest–XGBoost y el predictor.",
+                                cls="section-copy",
+                            ),
+                            Div(
+                                Article(
+                                    H3("Coinciden"),
+                                    P("Matrícula, retiros y tasa general; evolución de la tasa por año y "
+                                      "comparaciones por nivel y gestión. Power BI muestra 0,81 % en 2023, "
+                                      "0,61 % en 2024 y 0,71 % en conjunto, como la vista web sin filtros."),
+                                ),
+                                Article(
+                                    H3("Power BI profundiza"),
+                                    P("Añade matrícula por sexo, aprobación y desaprobación, una matriz de "
+                                      "retiro por edad y nivel, y la relación descriptiva entre atraso y retiro."),
+                                ),
+                                Article(
+                                    H3("La web añade"),
+                                    P("Contrasta el rendimiento de Random Forest y XGBoost, muestra el límite "
+                                      "de la tasa esperada y permite consultar el puntaje de un grupo."),
+                                ),
+                                cls="powerbi-grid",
+                            ),
+                            P(
+                                "Para cotejar cifras, deja ambos años y todas las gestiones seleccionados: "
+                                "Power BI filtra por año y gestión; esta web filtra por nivel y gestión. "
+                                "Las métricas de los modelos no cambian con los filtros descriptivos.",
+                                cls="method-note",
+                            ),
+                            cls="dashboard-section powerbi-section",
+                        ),
                         Section(
                             H2("Alcance de los datos"),
                             P(
@@ -966,6 +1033,90 @@ async def dashboard(request):
             ),
         ),
     )
+
+
+def ficha_page(result=None, error=None):
+    if result:
+        output = Article(
+            H2("Lectura de la ficha"),
+            P("Revisa estos valores antes de utilizarlos. No se incorporan automáticamente al predictor."),
+            Div(
+                metric_card("Año", str(result["anio"]), "Periodo leído de la imagen."),
+                metric_card("Total de estudiantes", str(result["total"]), "Conteo agregado."),
+                metric_card("Estudiantes retirados", str(result["retirados"]), "Conteo agregado."),
+                metric_card("Tasa observada", f"{result['tasa']:.2f}%", "Retirados ÷ total."),
+                cls="dashboard-metrics overview-metrics",
+            ),
+            P(f"Confianza mínima de los tres campos: {result['confianza']:.1%}. La confianza OCR no demuestra que todos los números sean correctos.", cls="method-note"),
+            cls="dashboard-section reader-result",
+        )
+    elif error:
+        output = P(error, cls="result-error", role="alert")
+    else:
+        output = P("Carga una ficha para ver los tres conteos y la tasa observada.", cls="reader-empty")
+    return Html(
+        Head(
+            Meta(charset="utf-8"), Meta(name="viewport", content="width=device-width, initial-scale=1"),
+            Title("Lector de fichas · AlertaRetiro Perú"),
+            Link(rel="stylesheet", href="/static/css/style.css"),
+            Script(src="/static/js/site.js", defer=True),
+        ),
+        Body(app_layout(
+            "images",
+            page_header("Lector de fichas", "Procesamiento de imágenes con OCR neuronal para conteos agregados."),
+            Main(
+                Section(
+                    Div(
+                        Div(
+                            H2("Prueba una ficha"),
+                            P("Descarga el ejemplo generado desde el CSV limpio o sube una ficha PNG/JPEG con AÑO, TOTAL ESTUDIANTES y RETIRADOS."),
+                            A("Descargar ficha de ejemplo", href="/ficha-ejemplo", download="ficha_ejemplo.png", cls="landing-action secondary"),
+                            Form(
+                                Label("Imagen de la ficha", For="ficha"),
+                                Input(type="file", id="ficha", name="ficha", accept="image/png,image/jpeg", required=True),
+                                Button("Leer imagen", type="submit", cls="filter-button"),
+                                method="post", action="/lector-fichas", enctype="multipart/form-data", cls="reader-form",
+                            ),
+                            cls="reader-controls",
+                        ),
+                        Img(src="/ficha-ejemplo", alt="Ejemplo sintético de ficha agregada con año, total de estudiantes y retirados", cls="reader-preview"),
+                        cls="reader-grid",
+                    ),
+                    cls="dashboard-section",
+                ),
+                output,
+                Aside("Demostración académica con un modelo OCR preentrenado. La ficha de ejemplo es sintética; no se procesan fotos de estudiantes. La lectura no modifica la predicción de riesgo.", cls="model-caveat"),
+                cls="page-content dashboard-content reader-page",
+            ),
+            Footer("Procesamiento de imágenes · Datos agregados MINEDU"),
+        )),
+    )
+
+
+@rt("/ficha-ejemplo")
+async def ficha_ejemplo():
+    path = Path(__file__).resolve().parent / "data/fichas_demo/ficha_001.png"
+    if not path.exists():
+        return Response("Ficha de ejemplo no disponible", status_code=404)
+    return Response(path.read_bytes(), media_type="image/png")
+
+
+@rt("/lector-fichas", methods=["GET"])
+async def lector_fichas_get():
+    return ficha_page()
+
+
+@rt("/lector-fichas", methods=["POST"])
+async def lector_fichas_post(request):
+    form = await request.form()
+    upload = form.get("ficha")
+    if not upload or not hasattr(upload, "read"):
+        return ficha_page(error="Selecciona una imagen para analizar.")
+    try:
+        result = leer_ficha(await upload.read())
+        return ficha_page(result=result)
+    except ValueError as exc:
+        return ficha_page(error=str(exc))
 
 
 @rt("/predecir")

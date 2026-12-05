@@ -6,6 +6,8 @@ venv/
 .sesskey
 data/raw/*.csv
 data/processed/*.csv
+data/fichas_demo/*
+!data/fichas_demo/ficha_001.png
 models/*.joblib
 models/*.zip
 !models/.gitkeep

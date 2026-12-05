@@ -11,9 +11,14 @@ La estructura de presentación sigue la referencia de [MiingresoPeru](https://gi
 - `train_models.py`: mismo flujo de entrenamiento para ejecutarlo localmente.
 - `dashboard.py`: agrega los datos limpios para los indicadores y gráficos del dashboard.
 - `exportar_alertas.py`: calcula, ordena y exporta en CSV los puntajes por grupo usando Python.
+- `prioridad_alertas.py`: cola de prioridad que selecciona los grupos con mayor riesgo; encapsula un montículo máximo y usa recursividad para conservar su orden.
 - `predictor.py`: prepara los datos del formulario y carga los modelos JSON.
 - `main.py`: aplicación web construida con FastHTML.
 - `docs/MATRIZ_RUBRICA.md`: relaciona cada requisito de la guía con lo que ya existe y lo que falta para el informe final.
+- `docs/PRUEBAS_Y_LIMITES_MODELO.md`: protocolo, resultados y límites de la evaluación disponible, listos para adaptar al informe final.
+- `docs/VISUALIZACIONES_DASHBOARD.md`: pregunta, fuente e interpretación de cada gráfica; explica el alcance de la comparación con Power BI.
+- `docs/MODULO_IMAGENES.md`: lector OCR neuronal de fichas agregadas, prueba sintética y límites de uso.
+- `lector_fichas.py`, `generar_fichas.py`, `evaluar_fichas.py`: lectura de imágenes, fichas de prueba y evaluación reproducible.
 - `static/css/style.css`: estilos de la aplicación.
 - `models/`: modelos XGBoost JSON, esquema de características y métricas de la evaluación actual. Se pueden regenerar al entrenar.
 
@@ -58,7 +63,7 @@ Para generar y priorizar un lote de alertas íntegramente en Python:
 python exportar_alertas.py --year 2024 --limit 1000
 ```
 
-El script calcula los puntajes con los modelos XGBoost guardados, los ordena de mayor a menor riesgo y genera `data/processed/alertas_priorizadas.csv`.
+El script calcula los puntajes con los modelos XGBoost guardados. La clase `ColaPrioridadAlertas` selecciona los grupos de mayor riesgo y genera `data/processed/alertas_priorizadas.csv`. La clase es un **tipo de dato abstracto**: permite consultar su tamaño, `insertar()` y `extraer_mayor()`, mientras mantiene privada la estructura interna. Los métodos `_subir()` y `_hundir()` son recursivos y conservan el orden del montículo. Así, la programación orientada a objetos, la recursividad y la estructura de datos cumplen una función concreta en la solución.
 
 ## Qué estima y por qué
 

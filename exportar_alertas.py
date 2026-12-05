@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 import xgboost as xgb
 
+from prioridad_alertas import ColaPrioridadAlertas
 from train_models import calibrate_probability, encode_features, prepare_data
 
 
@@ -65,9 +66,10 @@ def main() -> None:
         "riesgo_porcentaje": risk * 100,
         "tasa_esperada_porcentaje": expected_rate * 100,
     })
-    output = output.sort_values("riesgo_porcentaje", ascending=False)
-    if args.limit > 0:
-        output = output.head(args.limit)
+    cola = ColaPrioridadAlertas(risk)
+    cantidad = len(cola) if args.limit <= 0 else min(args.limit, len(cola))
+    posiciones = [cola.extraer_mayor() for _ in range(cantidad)]
+    output = output.iloc[posiciones].reset_index(drop=True)
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     output.to_csv(args.output, index=False, encoding="utf-8")

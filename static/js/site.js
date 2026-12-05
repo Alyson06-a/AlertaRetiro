@@ -1,4 +1,24 @@
 (() => {
+  const syncActiveNavigation = () => {
+    const path = window.location.pathname.replace(/\/$/, "") || "/";
+    const current = path === "/dashboard" ? "dashboard"
+      : path === "/lector-fichas" ? "images"
+      : path === "/sobre-proyecto" ? "about"
+      : window.location.hash === "#predictor" ? "predictor"
+      : window.location.hash === "#como-funciona" ? "how"
+      : "home";
+
+    document.querySelectorAll("[data-nav-key]").forEach((link) => {
+      const active = link.dataset.navKey === current;
+      link.classList.toggle("active", active);
+      if (active) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+  };
+
+  syncActiveNavigation();
+  window.addEventListener("hashchange", syncActiveNavigation);
+
   const menuButton = document.querySelector("[data-menu-toggle]");
   const mobileMenu = document.querySelector("#mobile-menu");
 
@@ -51,5 +71,4 @@
   };
 
   initCarousel();
-  document.addEventListener("htmx:afterSettle", (event) => initCarousel(event.detail?.elt || document));
 })();
