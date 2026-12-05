@@ -159,14 +159,12 @@ def predecir_tasa_retiro(datos: dict) -> dict:
     features = _codificar(fila, esquema)
     risk_raw = _predecir(esquema, esquema["risk_artifact"], features)
     risk = _calibrar(risk_raw, esquema["calibration"])
-    conditional_rate = float(np.clip(
-        _predecir(esquema, esquema["conditional_rate_artifact"], features), 0, 1
+    direct_rate = float(np.clip(
+        _predecir(esquema, esquema["direct_rate_artifact"], features), 0, 1
     ))
-    expected_rate = float(np.clip(risk * conditional_rate, 0, 1))
     return {
-        "tasa_retiro": expected_rate,
-        "porcentaje": expected_rate * 100,
+        "tasa_retiro": direct_rate,
+        "porcentaje": direct_rate * 100,
         "riesgo_porcentaje": risk * 100,
-        "tasa_condicional_porcentaje": conditional_rate * 100,
         "total_estudiantes": int(total),
     }

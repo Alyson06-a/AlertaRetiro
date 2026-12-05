@@ -35,7 +35,7 @@ def main() -> None:
 
     schema = json.loads((MODEL_DIR / "esquema_modelo.json").read_text(encoding="utf-8"))
     risk_meta = schema["risk_artifact"]
-    rate_meta = schema["conditional_rate_artifact"]
+    rate_meta = schema["direct_rate_artifact"]
     if risk_meta["format"] != "xgboost_native_json" or rate_meta["format"] != "xgboost_native_json":
         raise ValueError("Este exportador requiere modelos XGBoost en JSON nativo.")
 
@@ -56,15 +56,14 @@ def main() -> None:
     risk = calibrate_probability(
         risk_raw, calibration["slope"], calibration["intercept"]
     )
-    conditional_rate = np.clip(rate_model.predict(matrix), 0, 1)
-    expected_rate = np.clip(risk * conditional_rate, 0, 1)
+    direct_rate = np.clip(rate_model.predict(matrix), 0, 1)
 
     output = pd.DataFrame({
         "cod_mod": data["cod_mod"].astype("Int64").astype(str).to_numpy(),
         "dsc_nivel": data["dsc_nivel"].astype(str).to_numpy(),
         "tipo_gestion": data["tipo_gestion"].astype(str).to_numpy(),
         "riesgo_porcentaje": risk * 100,
-        "tasa_esperada_porcentaje": expected_rate * 100,
+        "tasa_estimada_porcentaje": direct_rate * 100,
     })
     cola = ColaPrioridadAlertas(risk)
     cantidad = len(cola) if args.limit <= 0 else min(args.limit, len(cola))

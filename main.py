@@ -104,14 +104,14 @@ def education_illustration():
 def home_hero():
     slides = [
         Article(
-            P("Una base, dos etapas", cls="hero-slide-kicker"),
+            P("Una base, dos años", cls="hero-slide-kicker"),
             H2("Los datos están unidos; la prueba respeta el tiempo"),
             Div(
                 Div(Strong("2023"), Span("Ajuste y calibración"), cls="hero-year-step"),
-                Div(Strong("2024"), Span("Evaluación final"), cls="hero-year-step"),
+                Div(Strong("2024"), Span("Comparación temporal"), cls="hero-year-step"),
                 cls="hero-year-line",
             ),
-            P("La limpieza conserva ambos años en un solo archivo. El modelo usa 2023 para ajustarse y calibrarse; 2024 queda reservado para medir cómo funciona en un periodo posterior."),
+            P("La limpieza conserva ambos años en un solo archivo. El modelo usa 2023 para ajustarse y calibrarse; 2024 permite medir cómo funciona en un periodo posterior."),
             cls="hero-slide active",
             data_hero_slide="0",
             aria_hidden="false",
@@ -281,21 +281,16 @@ def result_card(result: dict):
         ),
         Div(
             Div(
-                Span("Tasa esperada referencial", cls="result-stat-label"),
+                Span("Tasa estimada referencial", cls="result-stat-label"),
                 Strong(f"{result['porcentaje']:.2f}%", cls="result-stat-value"),
-                cls="result-stat",
-            ),
-            Div(
-                Span("Tasa estimada si hay retiros", cls="result-stat-label"),
-                Strong(f"{result['tasa_condicional_porcentaje']:.2f}%", cls="result-stat-value"),
                 cls="result-stat",
             ),
             cls="result-stats",
         ),
         P(
-            "La tasa esperada combina el riesgo con la tasa estimada entre grupos que "
-            "sí tuvieron retiros. En la prueba temporal de 2024, su MAE fue 1.32 puntos "
-            "porcentuales frente a 0.72 del baseline de tasa cero; úsala solo como "
+            "La tasa se estima directamente con XGBoost a partir de las características "
+            "del grupo. En la prueba temporal de 2024, su MAE fue 1.322 puntos "
+            "porcentuales frente a 0.717 del baseline de tasa cero; úsala solo como "
             "referencia. El puntaje ayuda a priorizar grupos para revisión y no predice "
             "a personas ni garantiza resultados.",
             cls="result-note",
@@ -447,11 +442,11 @@ def get():
             ),
             Details(
                 Summary("¿Cómo se evaluaron los modelos?"),
-                P("La limpieza une los registros de ambos años. Después, el modelado usa 2023 para ajustar y calibrar los puntajes, y reserva 2024 para la evaluación final. Así se mide el desempeño en un periodo posterior."),
+                P("La limpieza une los registros de ambos años. Después, el modelado usa 2023 para ajustar y calibrar los puntajes, y compara los resultados con 2024."),
                 cls="faq-item",
             ),
             Details(
-                Summary("¿La tasa esperada es una predicción precisa?"),
+                Summary("¿La tasa estimada es una predicción precisa?"),
                 P("Debe leerse como referencia exploratoria: en 2024, predecir cero tuvo menor error que el modelo de tasa. La utilidad principal es priorizar grupos usando el puntaje de riesgo."),
                 cls="faq-item",
             ),
@@ -513,9 +508,11 @@ def get():
                             "educativo, no a un estudiante individual. El puntaje sirve para "
                             "ordenar grupos por riesgo; no identifica causas del retiro. "
                             "Random Forest y XGBoost se comparan con entrenamiento y "
-                            "calibración en 2023 y una prueba temporal en 2024. La tasa "
-                            "esperada se presenta como referencia exploratoria, porque su "
-                            "baseline de tasa cero obtuvo menor error en la evaluación disponible.",
+                            "calibración en 2023 y una comparación temporal con 2024. La tasa "
+                            "directa se presenta como referencia exploratoria, porque la "
+                            "referencia de tasa cero obtuvo menor error absoluto. El CSV no "
+                            "indica cuándo estuvo disponible cada característica; aún no se "
+                            "ha demostrado una alerta anticipada antes de los retiros.",
                         ),
                         cls="about-section",
                         id="metodologia",
@@ -602,15 +599,17 @@ def about_project():
         Section(
             H2("Modelos y flujo"),
             P(
-                "Se comparan Random Forest y XGBoost. El flujo separa dos tareas: estimar "
-                "la probabilidad de que un grupo tenga algún retiro y estimar la tasa entre "
-                "los grupos donde hubo retiros. La tasa esperada combina ambas salidas."
+                "Se comparan Random Forest y XGBoost. Un clasificador estima la probabilidad "
+                "de que un grupo tenga algún retiro; un regresor estima directamente la tasa "
+                "de retiro del grupo. Sus salidas responden preguntas distintas."
             ),
             P(
-                "Los modelos se entrenan y calibran con 2023; 2024 queda como prueba "
+                "Los modelos se entrenan y calibran con 2023; 2024 permite una comparación "
                 "temporal. El entrenamiento vuelve a calcular las proporciones desde los "
                 "conteos originales y aprende imputaciones y categorías usando el bloque "
-                "de entrenamiento."
+                "de entrenamiento. El archivo anual no permite verificar si todas las "
+                "variables estuvieron disponibles antes de los retiros; por ahora es una "
+                "estimación predictiva de grupos, no una alerta temprana demostrada."
             ),
             id="modelos",
             cls="info-section",
@@ -623,8 +622,8 @@ def about_project():
                 "mayor puntaje, XGBoost recuperó el 38.0% de los grupos con retiro."
             ),
             P(
-                "La tasa esperada conjunta tuvo un error absoluto medio de 1.32 puntos "
-                "porcentuales; el baseline que predice cero obtuvo 0.72. Por eso, la tasa "
+                "La tasa directa de XGBoost tuvo un error absoluto medio de 1.322 puntos "
+                "porcentuales; el baseline que predice cero obtuvo 0.717. Por eso, la tasa "
                 "se presenta como referencia exploratoria y la utilidad principal del "
                 "sistema es ordenar grupos para revisión."
             ),
@@ -793,8 +792,9 @@ def comparison_chart(question: str, description: str, rows: list[tuple],
 def model_evaluation(metrics: dict):
     risk = metrics.get("risk_metrics_2024", {})
     expected = metrics.get("expected_rate_metrics_2024", {})
+    direct = metrics.get("direct_rate_metrics_2024", {})
     baseline = metrics.get("zero_rate_baseline_2024", {})
-    if not risk or not expected:
+    if not risk or not expected or not direct:
         return Section(
             H2("Evaluación de modelos"),
             P("No se encontró el archivo de métricas del entrenamiento.", cls="empty-chart"),
@@ -834,18 +834,25 @@ def model_evaluation(metrics: dict):
         50, "50 %",
         f"En ese 10 %, XGBoost recuperó {pct(boost['recall_top_10_percent'])} de los grupos con retiro.",
     )
-    expected_mae = expected.get("xgboost", {}).get("mae_percentage_points")
+    direct_forest_mae = direct.get("random_forest", {}).get("mae_percentage_points")
+    direct_boost_mae = direct.get("xgboost", {}).get("mae_percentage_points")
+    hybrid_mae = expected.get("modelo_hibrido_ganador", {}).get("mae_percentage_points")
     baseline_mae = baseline.get("mae_percentage_points")
     rate_chart = comparison_chart(
-        "¿La tasa estimada supera a predecir siempre cero?",
+        "¿Qué enfoque estima mejor la tasa de retiro?",
         "Error absoluto medio (MAE) en todos los grupos de 2024 · menor es mejor.",
         [
-            ("XGBoost", expected_mae, f"{expected_mae:.2f} pp", "boost"),
-            ("Tasa cero", baseline_mae, f"{baseline_mae:.2f} pp", "baseline"),
+            ("Random Forest directo", direct_forest_mae, f"{direct_forest_mae:.3f} pp", "forest"),
+            ("XGBoost directo", direct_boost_mae, f"{direct_boost_mae:.3f} pp", "boost"),
+            ("Dos etapas", hybrid_mae, f"{hybrid_mae:.3f} pp", "forest"),
+            ("Tasa cero", baseline_mae, f"{baseline_mae:.3f} pp", "baseline"),
         ],
         1.5, "1,5 pp",
-        "La tasa cero tuvo menor MAE; la tasa del modelo sigue siendo exploratoria.",
-    ) if expected_mae is not None and baseline_mae is not None else P(
+        "Los tres modelos tuvieron MAE parecido; la tasa cero fue mejor en MAE. "
+        "XGBoost directo se usa por su menor RMSE entre los regresores directos y su flujo sencillo.",
+    ) if all(value is not None for value in (
+        direct_forest_mae, direct_boost_mae, hybrid_mae, baseline_mae
+    )) else P(
         "No hay métricas completas para comparar la tasa.", cls="empty-chart"
     )
     return Section(
@@ -861,8 +868,8 @@ def model_evaluation(metrics: dict):
         Div(ap_chart, coverage_chart, rate_chart, cls="comparison-grid"),
         Aside(
             Strong("Lectura importante. "),
-            "En la tasa esperada, el baseline de tasa cero tiene menor MAE que XGBoost. "
-            "Por eso este estimador debe presentarse como una referencia exploratoria y "
+            "En la tasa estimada, el baseline de tasa cero tiene menor MAE que XGBoost. "
+            "Por eso el regresor debe presentarse como una referencia exploratoria y "
             "la utilidad principal del puntaje es priorizar grupos para revisión, no "
             "afirmar que predice con precisión la tasa de cada grupo.",
             cls="model-caveat",
@@ -1002,7 +1009,7 @@ async def dashboard(request):
                                 Article(
                                     H3("La web añade"),
                                     P("Contrasta el rendimiento de Random Forest y XGBoost, muestra el límite "
-                                      "de la tasa esperada y permite consultar el puntaje de un grupo."),
+                                      "de la tasa estimada y permite consultar el puntaje de un grupo."),
                                 ),
                                 cls="powerbi-grid",
                             ),

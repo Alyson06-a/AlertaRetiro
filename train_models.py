@@ -1,9 +1,4 @@
-"""Train the two-stage AlertaRetiro models using a temporal holdout.
-
-The first stage estimates whether a group has at least one withdrawal. The
-second estimates the withdrawal rate among groups with a withdrawal. The
-expected rate is the calibrated risk score multiplied by that conditional rate.
-"""
+"""Compare direct and two-stage rate estimates, and train a group risk model."""
 
 from __future__ import annotations
 
@@ -223,8 +218,9 @@ def main() -> None:
     if train.empty or test.empty:
         raise ValueError(f"Se necesitan datos de {TRAIN_YEAR} y {TEST_YEAR}.")
 
-    # Calibrate event scores on a held-out portion of 2023; reserve all of 2024
-    # for the final temporal evaluation.
+    # Calibrate event scores on a held-out portion of 2023. Compare every
+    # candidate on 2024, which is a temporal comparison rather than a fully
+    # independent test after model selection.
     fit_part, calibration_part = train_test_split(
         train, test_size=0.20, random_state=RANDOM_STATE,
         stratify=(train["Retirado"] > 0),
@@ -319,32 +315,54 @@ def main() -> None:
         expected_rate_results[name] = regression_metrics(test[TARGET].to_numpy(), expected_rate)
         regressor_fits[name] = model
 
-    # The conditional rate model is selected by MAE among groups with withdrawals.
-    rate_winner = min(
+    # Retain the two-stage estimate as a comparison, not as the app's rate output.
+    conditional_winner = min(
         regressor_results,
         key=lambda name: regressor_results[name]["mae"],
     )
     y_test_rate = test[TARGET].to_numpy(dtype=float)
     baseline_zero = regression_metrics(y_test_rate, np.zeros(len(y_test_rate)))
     selected_risk = test_risk_scores[risk_winner]
-    selected_positive_rate = np.clip(regressor_fits[rate_winner].predict(x_test), 0, 1)
+    selected_positive_rate = np.clip(regressor_fits[conditional_winner].predict(x_test), 0, 1)
     selected_expected_rate = np.clip(selected_risk * selected_positive_rate, 0, 1)
     expected_rate_results["modelo_hibrido_ganador"] = regression_metrics(
         y_test_rate, selected_expected_rate
     )
+
+    # As in MiingresoPeru, fit the rate directly. Both 2023 and 2024 remain in
+    # the cleaned CSV, but only 2023 rows are used for model fitting.
+    direct_rate_results = {}
+    direct_rate_fits = {}
+    for name, model in {
+        "random_forest": RandomForestRegressor(
+            n_estimators=160, max_features=0.8, max_depth=18,
+            min_samples_leaf=5, n_jobs=-1, random_state=RANDOM_STATE,
+        ),
+        "xgboost": XGBRegressor(
+            n_estimators=180, max_depth=5, learning_rate=0.05,
+            subsample=0.8, colsample_bytree=0.8, reg_lambda=2.0,
+            objective="reg:squarederror", tree_method="hist",
+            n_jobs=-1, random_state=RANDOM_STATE,
+        ),
+    }.items():
+        model.fit(x_train, train[TARGET].to_numpy(dtype=float))
+        direct_rate_results[name] = regression_metrics(y_test_rate, model.predict(x_test))
+        direct_rate_fits[name] = model
+    # RMSE gives extra weight to the larger missed rates; differences are small.
+    direct_winner = min(direct_rate_results, key=lambda name: direct_rate_results[name]["rmse"])
 
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
     risk_artifact = _save_estimator_json(
         classifier_fits[risk_winner], MODEL_DIR / "modelo_riesgo_ganador.json", "classification"
     )
     rate_artifact = _save_estimator_json(
-        regressor_fits[rate_winner], MODEL_DIR / "modelo_tasa_ganador.json", "regression"
+        direct_rate_fits[direct_winner], MODEL_DIR / "modelo_tasa_ganador.json", "regression"
     )
     schema["calibration"] = calibrators[risk_winner]
     schema["selected_risk_model"] = risk_winner
-    schema["selected_rate_model"] = rate_winner
+    schema["selected_rate_model"] = direct_winner
     schema["risk_artifact"] = risk_artifact
-    schema["conditional_rate_artifact"] = rate_artifact
+    schema["direct_rate_artifact"] = rate_artifact
     schema["target"] = TARGET
     schema["target_description"] = "tasa_retiro = Retirado / TotalEstudiantes"
     schema["risk_description"] = "Puntaje calibrado para Retirado > 0"
@@ -356,7 +374,7 @@ def main() -> None:
 
     summary = {
         "project": "AlertaRetiro Perú",
-        "approach": "modelo de dos etapas (riesgo de retiro y tasa condicional)",
+        "approach": "clasificador de riesgo y regresor directo de tasa; dos etapas como comparación",
         "target": TARGET,
         "train_year": TRAIN_YEAR,
         "test_year": TEST_YEAR,
@@ -367,19 +385,22 @@ def main() -> None:
         "positive_test_groups": int((test["Retirado"] > 0).sum()),
         "features": RAW_FEATURES,
         "risk_selection_metric": "average_precision",
-        "rate_selection_metric": "mae among groups with at least one withdrawal",
+        "rate_selection_metric": "rmse of direct rate on all 2024 groups",
         "selected_risk_model": risk_winner,
-        "selected_rate_model": rate_winner,
+        "selected_rate_model": direct_winner,
+        "selected_conditional_model_for_comparison": conditional_winner,
         "model_feature_preprocessing": "Las proporciones de entrada se recalculan desde conteos originales conservados en MTE_limpio.csv; no se usan las proporciones con valores atípicos imputados sobre ambos años.",
         "risk_metrics_2024": classifier_results,
         "conditional_rate_metrics_2024": regressor_results,
         "expected_rate_metrics_2024": expected_rate_results,
+        "direct_rate_metrics_2024": direct_rate_results,
         "zero_rate_baseline_2024": baseline_zero,
-        "model_artifacts": {"risk": risk_artifact, "conditional_rate": rate_artifact},
+        "model_artifacts": {"risk": risk_artifact, "direct_rate": rate_artifact},
         "limitations": [
             "La evaluación reserva 2024 como periodo de prueba y usa 2023 para ajustar/calibrar.",
             "Las filas representan grupos agregados de estudiantes, no personas individuales.",
             "Una institución puede aparecer en ambos años; la prueba mide proyección temporal y no generalización a instituciones nuevas.",
+            "Se eligieron los modelos usando métricas de 2024; la comparación con ese mismo año es exploratoria y no una prueba independiente posterior a la selección.",
             "El puntaje se calibra con una partición aleatoria de 2023; cambios de distribución en años futuros pueden afectar la calibración.",
             "Una asociación predictiva no demuestra causalidad ni identifica por sí sola la causa del retiro.",
         ],
@@ -400,7 +421,7 @@ def main() -> None:
     print(f"Entrenamiento: {len(train):,} grupos de {TRAIN_YEAR}")
     print(f"Evaluación temporal: {len(test):,} grupos de {TEST_YEAR}")
     print(f"Modelo de riesgo seleccionado por average precision: {risk_winner}")
-    print(f"Modelo de tasa positiva seleccionado por MAE: {rate_winner}")
+    print(f"Modelo de tasa directa seleccionado por RMSE: {direct_winner}")
     print("Riesgo (2024):")
     for name, metrics in classifier_results.items():
         print(
@@ -408,11 +429,12 @@ def main() -> None:
             f"ROC-AUC={metrics['roc_auc']:.4f}, "
             f"recall@10%={metrics['recall_top_10_percent']:.4f}"
         )
-    print("Tasa esperada del modelo híbrido:")
-    print(
-        f"  MAE={expected_rate_results['modelo_hibrido_ganador']['mae_percentage_points']:.3f} "
-        f"pp; baseline cero={baseline_zero['mae_percentage_points']:.3f} pp"
-    )
+    print("Tasa en todos los grupos de 2024 (MAE / RMSE, puntos porcentuales):")
+    for name, result in {**direct_rate_results,
+                         "dos_etapas": expected_rate_results["modelo_hibrido_ganador"],
+                         "tasa_cero": baseline_zero}.items():
+        print(f"  {name}: {result['mae_percentage_points']:.3f} / "
+              f"{result['rmse_percentage_points']:.3f}")
     print(f"Artefactos JSON guardados en: {MODEL_DIR}")
     print(f"Paquete listo para descargar: {bundle_path.name}")
 

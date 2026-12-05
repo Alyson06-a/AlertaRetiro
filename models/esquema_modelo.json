@@ -70,7 +70,7 @@
     "task": "classification",
     "file": "modelo_riesgo_ganador.json"
   },
-  "conditional_rate_artifact": {
+  "direct_rate_artifact": {
     "format": "xgboost_native_json",
     "task": "regression",
     "file": "modelo_tasa_ganador.json"

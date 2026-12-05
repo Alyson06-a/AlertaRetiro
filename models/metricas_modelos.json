@@ -1,6 +1,6 @@
 {
   "project": "AlertaRetiro Perú",
-  "approach": "modelo de dos etapas (riesgo de retiro y tasa condicional)",
+  "approach": "clasificador de riesgo y regresor directo de tasa; dos etapas como comparación",
   "target": "tasa_retiro",
   "train_year": 2023,
   "test_year": 2024,
@@ -22,9 +22,10 @@
     "tipo_gestion"
   ],
   "risk_selection_metric": "average_precision",
-  "rate_selection_metric": "mae among groups with at least one withdrawal",
+  "rate_selection_metric": "rmse of direct rate on all 2024 groups",
   "selected_risk_model": "xgboost",
   "selected_rate_model": "xgboost",
+  "selected_conditional_model_for_comparison": "xgboost",
   "model_feature_preprocessing": "Las proporciones de entrada se recalculan desde conteos originales conservados en MTE_limpio.csv; no se usan las proporciones con valores atípicos imputados sobre ambos años.",
   "risk_metrics_2024": {
     "random_forest": {
@@ -85,6 +86,22 @@
       "r2": 0.11570981508021683
     }
   },
+  "direct_rate_metrics_2024": {
+    "random_forest": {
+      "mae": 0.01321207308898304,
+      "mae_percentage_points": 1.3212073088983038,
+      "rmse": 0.04253559956789291,
+      "rmse_percentage_points": 4.2535599567892906,
+      "r2": 0.09537897045131016
+    },
+    "xgboost": {
+      "mae": 0.013219430484742545,
+      "mae_percentage_points": 1.3219430484742545,
+      "rmse": 0.04208357009896258,
+      "rmse_percentage_points": 4.208357009896258,
+      "r2": 0.11450377782969323
+    }
+  },
   "zero_rate_baseline_2024": {
     "mae": 0.007174933796405143,
     "mae_percentage_points": 0.7174933796405143,
@@ -98,7 +115,7 @@
       "task": "classification",
       "file": "modelo_riesgo_ganador.json"
     },
-    "conditional_rate": {
+    "direct_rate": {
       "format": "xgboost_native_json",
       "task": "regression",
       "file": "modelo_tasa_ganador.json"
@@ -108,6 +125,7 @@
     "La evaluación reserva 2024 como periodo de prueba y usa 2023 para ajustar/calibrar.",
     "Las filas representan grupos agregados de estudiantes, no personas individuales.",
     "Una institución puede aparecer en ambos años; la prueba mide proyección temporal y no generalización a instituciones nuevas.",
+    "Se eligieron los modelos usando métricas de 2024; la comparación con ese mismo año es exploratoria y no una prueba independiente posterior a la selección.",
     "El puntaje se calibra con una partición aleatoria de 2023; cambios de distribución en años futuros pueden afectar la calibración.",
     "Una asociación predictiva no demuestra causalidad ni identifica por sí sola la causa del retiro."
   ]

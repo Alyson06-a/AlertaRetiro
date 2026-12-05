@@ -231,7 +231,7 @@ body {
 .result-eyebrow { margin: 0; color: var(--muted); font-size: .84rem; font-weight: 650; }
 .result-value { display: block; margin: 6px 0; color: var(--ink); font-family: var(--display-font); font-size: clamp(2.4rem, 5vw, 3.4rem); line-height: 1.1; }
 .result-copy { margin: 8px 0; font-weight: 650; }
-.result-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 16px; }
+.result-stats { display: grid; grid-template-columns: 1fr; gap: 9px; margin-top: 16px; }
 .result-stat { padding: 10px; border-radius: 10px; background: var(--panel); }
 .result-stat-label { display: block; color: var(--muted); font-size: .77rem; }
 .result-stat-value { display: block; margin-top: 3px; color: var(--green-dark); font-size: 1.14rem; }
